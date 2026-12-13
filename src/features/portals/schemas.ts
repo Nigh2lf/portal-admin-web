@@ -22,6 +22,7 @@ export const portalSchema = z.object({
   combined_portals: z.array(z.string()),
   // Contato
   email: z.email("E-mail inválido.").max(120, "Máximo de 120 caracteres."),
+  signup_notification_email: z.union([z.literal(""), z.email("E-mail inválido.").max(120, "Máximo de 120 caracteres.")]),
   phone: z.string().trim().max(30, "Máximo de 30 caracteres."),
   whatsapp: z.string().trim().max(30, "Máximo de 30 caracteres."),
   address: z.string().trim().max(300, "Máximo de 300 caracteres."),

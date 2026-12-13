@@ -46,6 +46,7 @@ export function PortalForm({ portal, cities, portals }: Props) {
       cities: portal?.cities ?? [],
       combined_portals: portal?.combined_portals ?? [],
       email: portal?.email ?? "",
+      signup_notification_email: portal?.signup_notification_email ?? "",
       phone: portal?.phone ?? "",
       whatsapp: portal?.whatsapp ?? "",
       address: portal?.address ?? "",
@@ -178,6 +179,20 @@ export function PortalForm({ portal, cities, portals }: Props) {
       <FormSection title="Contato">
         <Field id="email" label="E-mail" error={errors.email?.message} required>
           <Input id="email" type="email" maxLength={120} {...register("email")} aria-invalid={!!errors.email} />
+        </Field>
+        <Field
+          id="signup_notification_email"
+          label="E-mail para leads de cadastro"
+          error={errors.signup_notification_email?.message}
+          hint="Recebe o aviso de cada novo anunciante cadastrado pelo site. Vazio: usa o e-mail do portal."
+        >
+          <Input
+            id="signup_notification_email"
+            type="email"
+            maxLength={120}
+            {...register("signup_notification_email")}
+            aria-invalid={!!errors.signup_notification_email}
+          />
         </Field>
         <Field id="phone" label="Telefone" error={errors.phone?.message}>
           <Input id="phone" maxLength={30} {...register("phone")} aria-invalid={!!errors.phone} />

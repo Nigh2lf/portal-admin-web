@@ -32,6 +32,7 @@ export interface PortalDetail {
   combined_portals: string[];
   show_city_filter: boolean;
   email: string;
+  signup_notification_email: string;
   phone: string;
   whatsapp: string;
   address: string;
