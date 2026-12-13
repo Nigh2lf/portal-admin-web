@@ -7,19 +7,19 @@ import { StatusBadge } from "@/components/data/status-badge";
 import { Toolbar } from "@/components/data/toolbar";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
-import { FILTRO_STATUS } from "@/features/comum/helpers";
-import type { IntegradorLista } from "@/features/integradores/types";
-import { paramsDeBusca, recurso } from "@/lib/api/resources";
-import { pode, requirePermissao } from "@/lib/auth/session";
-import { formatarData } from "@/lib/utils/format";
+import { STATUS_FILTER } from "@/features/common/helpers";
+import type { IntegratorListItem } from "@/features/integrators/types";
+import { listParamsFrom, resource } from "@/lib/api/resources";
+import { hasPermission, requirePermission } from "@/lib/auth/session";
+import { formatDate } from "@/lib/utils/format";
 
 export const metadata = { title: "Integradores" };
 
-export default async function IntegradoresPage({ searchParams }: PageProps<"/integradores">) {
-  const sessao = await requirePermissao("integrator");
-  const params = paramsDeBusca(await searchParams, ["is_active"], { ordering: "name" });
-  const pagina = await recurso.listar<IntegradorLista>("integrators", params);
-  const botaoNovo = pode(sessao, "integrator", "create") ? (
+export default async function IntegratorsPage({ searchParams }: PageProps<"/integradores">) {
+  const session = await requirePermission("integrator");
+  const params = listParamsFrom(await searchParams, ["is_active"], { ordering: "name" });
+  const page = await resource.list<IntegratorListItem>("integrators", params);
+  const newButton = hasPermission(session, "integrator", "create") ? (
     <Button asChild>
       <Link href="/integradores/novo"><Plus data-icon="inline-start" /> Novo integrador</Link>
     </Button>
@@ -27,31 +27,31 @@ export default async function IntegradoresPage({ searchParams }: PageProps<"/int
 
   return (
     <>
-      <PageHeader titulo="Integradores" descricao="Sistemas de XML/CRM que alimentam os imóveis dos anunciantes." crumbs={[{ label: "Integradores" }]} acoes={botaoNovo} />
-      <Toolbar placeholder="Buscar por nome ou slug…" filtros={[FILTRO_STATUS]} />
+      <PageHeader title="Integradores" description="Sistemas de XML/CRM que alimentam os imóveis dos anunciantes." crumbs={[{ label: "Integradores" }]} actions={newButton} />
+      <Toolbar placeholder="Buscar por nome ou slug…" filters={[STATUS_FILTER]} />
       <DataTable
-        linhas={pagina.results}
-        ordenacaoAtual={params.ordering as string}
-        colunas={[
-          { chave: "name", titulo: "Nome", ordenavel: "name", render: (i) => <Link href={`/integradores/${i.id}`} className="font-medium hover:underline">{i.name}</Link> },
-          { chave: "slug", titulo: "Slug", ordenavel: "slug", render: (i) => <span className="font-mono text-xs text-muted-foreground">{i.slug}</span> },
-          { chave: "is_active", titulo: "Status", render: (i) => <StatusBadge ativo={i.is_active} /> },
-          { chave: "created_at", titulo: "Criado em", ordenavel: "created_at", render: (i) => formatarData(i.created_at) },
+        rows={page.results}
+        currentOrdering={params.ordering as string}
+        columns={[
+          { key: "name", title: "Nome", sortable: "name", render: (i) => <Link href={`/integradores/${i.id}`} className="font-medium hover:underline">{i.name}</Link> },
+          { key: "slug", title: "Slug", sortable: "slug", render: (i) => <span className="font-mono text-xs text-muted-foreground">{i.slug}</span> },
+          { key: "is_active", title: "Status", render: (i) => <StatusBadge active={i.is_active} /> },
+          { key: "created_at", title: "Criado em", sortable: "created_at", render: (i) => formatDate(i.created_at) },
         ]}
-        acoes={(i) => (
+        actions={(i) => (
           <RowActions
             id={i.id}
-            editarHref={`/integradores/${i.id}`}
-            recurso="integrators"
-            rotulo={`o integrador ${i.name}`}
-            revalidar={["/integradores"]}
-            podeEditar={pode(sessao, "integrator", "update")}
-            podeExcluir={pode(sessao, "integrator", "delete")}
+            editHref={`/integradores/${i.id}`}
+            resource="integrators"
+            label={`o integrador ${i.name}`}
+            revalidate={["/integradores"]}
+            canEdit={hasPermission(session, "integrator", "update")}
+            canDelete={hasPermission(session, "integrator", "delete")}
           />
         )}
-        vazio={{ titulo: "Nenhum integrador encontrado", acao: botaoNovo }}
+        empty={{ title: "Nenhum integrador encontrado", action: newButton }}
       />
-      <PaginationBar pagina={pagina} />
+      <PaginationBar page={page} />
     </>
   );
 }

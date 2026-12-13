@@ -1,4 +1,4 @@
-export type IconeNav =
+export type NavIcon =
   | "dashboard" | "users" | "shield" | "globe" | "image" | "megaphone" | "layout" | "map" | "building" | "pin"
   | "briefcase" | "creditcard" | "plug" | "home" | "tag" | "sparkles" | "ban" | "inbox" | "mail" | "search"
   | "handshake" | "lightbulb" | "newspaper" | "download" | "clock" | "refresh" | "send" | "phone" | "shieldalert";
@@ -8,25 +8,25 @@ export interface ItemNav {
   href: string;
   /** `view_name` do backend; o item só aparece se a sessão tiver READ nele. */
   viewName: string;
-  icon: IconeNav;
+  icon: NavIcon;
 }
 
-export interface GrupoNav {
-  titulo: string;
-  itens: ItemNav[];
+export interface NavGroup {
+  title: string;
+  items: ItemNav[];
 }
 
-export const NAV: GrupoNav[] = [
+export const NAV: NavGroup[] = [
   {
-    titulo: "Acesso",
-    itens: [
+    title: "Acesso",
+    items: [
       { label: "Usuários", href: "/usuarios", viewName: "user", icon: "users" },
       { label: "Perfis de acesso", href: "/perfis", viewName: "profile", icon: "shield" },
     ],
   },
   {
-    titulo: "Portais",
-    itens: [
+    title: "Portais",
+    items: [
       { label: "Portais", href: "/portais", viewName: "portal", icon: "globe" },
       { label: "Menus do site", href: "/menus", viewName: "portal_menu_item", icon: "layout" },
       { label: "Banners do hero", href: "/banners", viewName: "banner", icon: "image" },
@@ -35,24 +35,24 @@ export const NAV: GrupoNav[] = [
     ],
   },
   {
-    titulo: "Localização",
-    itens: [
+    title: "Localização",
+    items: [
       { label: "Estados", href: "/estados", viewName: "state", icon: "map" },
       { label: "Cidades", href: "/cidades", viewName: "city", icon: "building" },
       { label: "Bairros", href: "/bairros", viewName: "neighborhood", icon: "pin" },
     ],
   },
   {
-    titulo: "Anunciantes",
-    itens: [
+    title: "Anunciantes",
+    items: [
       { label: "Anunciantes", href: "/anunciantes", viewName: "advertiser", icon: "briefcase" },
       { label: "Planos", href: "/planos", viewName: "plan", icon: "creditcard" },
       { label: "Integradores", href: "/integradores", viewName: "integrator", icon: "plug" },
     ],
   },
   {
-    titulo: "Imóveis",
-    itens: [
+    title: "Imóveis",
+    items: [
       { label: "Imóveis", href: "/imoveis", viewName: "property", icon: "home" },
       { label: "Tipos de imóvel", href: "/tipos-de-imovel", viewName: "property_type", icon: "tag" },
       { label: "Características", href: "/caracteristicas", viewName: "feature", icon: "sparkles" },
@@ -60,8 +60,8 @@ export const NAV: GrupoNav[] = [
     ],
   },
   {
-    titulo: "Leads",
-    itens: [
+    title: "Leads",
+    items: [
       { label: "Mensagens de imóveis", href: "/mensagens", viewName: "property_inquiry", icon: "inbox" },
       { label: "Contatos do site", href: "/contatos", viewName: "contact_message", icon: "mail" },
       { label: "Encomendas", href: "/encomendas", viewName: "property_request", icon: "search" },
@@ -73,15 +73,15 @@ export const NAV: GrupoNav[] = [
     ],
   },
   {
-    titulo: "Conteúdo",
-    itens: [
+    title: "Conteúdo",
+    items: [
       { label: "Dicas", href: "/dicas", viewName: "tip", icon: "lightbulb" },
       { label: "Blog", href: "/blog", viewName: "blog_post", icon: "newspaper" },
     ],
   },
   {
-    titulo: "Operação",
-    itens: [
+    title: "Operação",
+    items: [
       { label: "Importações XML", href: "/importacoes", viewName: "xml_import_run", icon: "download" },
       { label: "Tarefas agendadas", href: "/tarefas", viewName: "scheduled_task_run", icon: "clock" },
       { label: "Cache do site", href: "/cache", viewName: "public_cache", icon: "refresh" },

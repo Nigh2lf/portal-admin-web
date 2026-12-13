@@ -1,93 +1,93 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
-import { ListaDetalhe, SecaoDetalhe } from "@/features/compartilhado/detalhe";
-import { BotaoReenviar } from "@/features/disparos/botao-reenviar";
-import { EventoEntregaBadge, StatusDisparoBadge } from "@/features/disparos/status-disparo";
-import { CANAIS_DISPARO, STATUS_DISPARO, origemDoDisparo, rotuloTipoDisparo, type DisparoDetalhe } from "@/features/disparos/types";
+import { DetailList, DetailSection } from "@/features/shared/detail";
+import { ResendButton } from "@/features/dispatches/resend-button";
+import { DeliveryEventBadge, DispatchStatusBadge } from "@/features/dispatches/dispatch-status";
+import { DISPATCH_CHANNELS, DISPATCH_STATUS, dispatchOrigin, dispatchKindLabel, type DispatchDetail } from "@/features/dispatches/types";
 import { ApiError } from "@/lib/api/client";
-import { recurso } from "@/lib/api/resources";
-import { pode, requirePermissao } from "@/lib/auth/session";
-import { formatarData } from "@/lib/utils/format";
+import { resource } from "@/lib/api/resources";
+import { hasPermission, requirePermission } from "@/lib/auth/session";
+import { formatDate } from "@/lib/utils/format";
 
 export const metadata = { title: "Disparo" };
 
-function Bloco({ texto, vazio }: { texto: string; vazio: string }) {
-  if (!texto) return <p className="text-sm text-muted-foreground">{vazio}</p>;
-  return <pre className="max-h-96 overflow-auto rounded-lg bg-muted p-3 text-xs leading-relaxed whitespace-pre-wrap break-words">{texto}</pre>;
+function Block({ text, empty }: { text: string; empty: string }) {
+  if (!text) return <p className="text-sm text-muted-foreground">{empty}</p>;
+  return <pre className="max-h-96 overflow-auto rounded-lg bg-muted p-3 text-xs leading-relaxed whitespace-pre-wrap break-words">{text}</pre>;
 }
 
-export default async function DisparoPage({ params }: PageProps<"/disparos/[id]">) {
-  const sessao = await requirePermissao("dispatch");
+export default async function DispatchPage({ params }: PageProps<"/disparos/[id]">) {
+  const session = await requirePermission("dispatch");
   const { id } = await params;
-  const d = await recurso.obter<DisparoDetalhe>("dispatches", id).catch((e) => {
+  const d = await resource.get<DispatchDetail>("dispatches", id).catch((e) => {
     if (e instanceof ApiError && e.status === 404) return null;
     throw e;
   });
   if (!d) notFound();
-  const origem = origemDoDisparo(d);
+  const origin = dispatchOrigin(d);
 
   return (
     <>
       <PageHeader
-        titulo={rotuloTipoDisparo(d.kind)}
-        descricao={`${STATUS_DISPARO[d.status] ?? d.status} · registrado em ${formatarData(d.created_at, true)}`}
+        title={dispatchKindLabel(d.kind)}
+        description={`${DISPATCH_STATUS[d.status] ?? d.status} · registrado em ${formatDate(d.created_at, true)}`}
         crumbs={[{ label: "Disparos", href: "/disparos" }, { label: "Detalhe" }]}
-        acoes={pode(sessao, "dispatch", "create") && d.can_resend && <BotaoReenviar id={d.id} revalidar={origem?.href ? [origem.href] : []} />}
+        actions={hasPermission(session, "dispatch", "create") && d.can_resend && <ResendButton id={d.id} revalidate={origin?.href ? [origin.href] : []} />}
       />
       <div className="flex max-w-4xl flex-col gap-6">
-        <SecaoDetalhe titulo="Envio">
-          <ListaDetalhe
-            itens={[
-              { rotulo: "Status", valor: <StatusDisparoBadge status={d.status} /> },
-              { rotulo: "Canal", valor: CANAIS_DISPARO[d.channel] ?? d.channel },
-              { rotulo: "Destinatário", valor: d.recipient ? <span className="break-all">{d.recipient}</span> : "Sem destinatário" },
-              { rotulo: "Nome do destinatário", valor: d.recipient_name },
-              { rotulo: "Cópia para", valor: d.cc.length ? d.cc.join(", ") : null },
-              { rotulo: "Responder para", valor: d.reply_to },
-              { rotulo: "Assunto", valor: d.subject, largo: true },
-              { rotulo: "Enviado em", valor: d.sent_at ? formatarData(d.sent_at, true) : "Ainda não enviado" },
-              { rotulo: "Tentativas", valor: d.attempts },
-              { rotulo: "Último reenvio por", valor: d.updated_by_email },
+        <DetailSection title="Envio">
+          <DetailList
+            items={[
+              { label: "Status", value: <DispatchStatusBadge status={d.status} /> },
+              { label: "Canal", value: DISPATCH_CHANNELS[d.channel] ?? d.channel },
+              { label: "Destinatário", value: d.recipient ? <span className="break-all">{d.recipient}</span> : "Sem destinatário" },
+              { label: "Nome do destinatário", value: d.recipient_name },
+              { label: "Cópia para", value: d.cc.length ? d.cc.join(", ") : null },
+              { label: "Responder para", value: d.reply_to },
+              { label: "Assunto", value: d.subject, wide: true },
+              { label: "Enviado em", value: d.sent_at ? formatDate(d.sent_at, true) : "Ainda não enviado" },
+              { label: "Tentativas", value: d.attempts },
+              { label: "Último reenvio por", value: d.updated_by_email },
             ]}
           />
-        </SecaoDetalhe>
+        </DetailSection>
 
-        <SecaoDetalhe titulo="Origem">
-          <ListaDetalhe
-            itens={[
+        <DetailSection title="Origem">
+          <DetailList
+            items={[
               {
-                rotulo: "Registro",
-                valor: origem ? (origem.href ? <Link href={origem.href} className="hover:underline">{origem.rotulo}</Link> : origem.rotulo) : "Sem registro de origem",
+                label: "Registro",
+                value: origin ? (origin.href ? <Link href={origin.href} className="hover:underline">{origin.label}</Link> : origin.label) : "Sem registro de origem",
               },
-              { rotulo: "Portal", valor: d.portal_name },
-              { rotulo: "Anunciante", valor: d.advertiser && d.advertiser_name ? <Link href={`/anunciantes/${d.advertiser}`} className="hover:underline">{d.advertiser_name}</Link> : null },
+              { label: "Portal", value: d.portal_name },
+              { label: "Anunciante", value: d.advertiser && d.advertiser_name ? <Link href={`/anunciantes/${d.advertiser}`} className="hover:underline">{d.advertiser_name}</Link> : null },
             ]}
           />
-        </SecaoDetalhe>
+        </DetailSection>
 
         {d.channel === "EMAIL" && (
-          <SecaoDetalhe titulo="Entrega" descricao="Último evento informado pelo provedor de e-mail (webhook).">
-            <ListaDetalhe
-              itens={[
-                { rotulo: "Evento", valor: <EventoEntregaBadge evento={d.delivery_event} /> },
-                { rotulo: "Data do evento", valor: d.delivery_event_at ? formatarData(d.delivery_event_at, true) : null },
-                { rotulo: "Motivo", valor: d.delivery_detail, largo: true },
-                { rotulo: "ID da mensagem no provedor", valor: d.provider_message_id ? <span className="font-mono text-xs break-all">{d.provider_message_id}</span> : null, largo: true },
+          <DetailSection title="Entrega" description="Último evento informado pelo provedor de e-mail (webhook).">
+            <DetailList
+              items={[
+                { label: "Evento", value: <DeliveryEventBadge event={d.delivery_event} /> },
+                { label: "Data do evento", value: d.delivery_event_at ? formatDate(d.delivery_event_at, true) : null },
+                { label: "Motivo", value: d.delivery_detail, wide: true },
+                { label: "ID da mensagem no provedor", value: d.provider_message_id ? <span className="font-mono text-xs break-all">{d.provider_message_id}</span> : null, wide: true },
               ]}
             />
-          </SecaoDetalhe>
+          </DetailSection>
         )}
 
         {d.channel === "CRM" && (
-          <SecaoDetalhe titulo="Dados enviados" descricao="Corpo da chamada ao CRM, sem a chave do cliente.">
-            <Bloco texto={d.request_payload} vazio="Sem corpo registrado." />
-          </SecaoDetalhe>
+          <DetailSection title="Dados enviados" description="Corpo da chamada ao CRM, sem a chave do cliente.">
+            <Block text={d.request_payload} empty="Sem corpo registrado." />
+          </DetailSection>
         )}
 
-        <SecaoDetalhe titulo="Resposta" descricao={d.channel === "CRM" ? "O que o CRM respondeu." : "Erro devolvido pelo provedor, quando o envio falha."}>
-          <Bloco texto={d.response} vazio={d.status === "PENDING" ? "O envio ainda não foi concluído." : "Sem erro registrado."} />
-        </SecaoDetalhe>
+        <DetailSection title="Resposta" description={d.channel === "CRM" ? "O que o CRM respondeu." : "Erro devolvido pelo provedor, quando o envio falha."}>
+          <Block text={d.response} empty={d.status === "PENDING" ? "O envio ainda não foi concluído." : "Sem erro registrado."} />
+        </DetailSection>
       </div>
     </>
   );

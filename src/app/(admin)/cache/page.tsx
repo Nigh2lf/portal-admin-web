@@ -2,30 +2,30 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { LimparCache } from "@/features/cache/limpar-cache";
-import type { LimpezaCache, SituacaoCache } from "@/features/cache/types";
+import { ClearCache } from "@/features/cache/clear-cache";
+import type { CacheCleanup, CacheStatus } from "@/features/cache/types";
 import { apiFetch } from "@/lib/api/client";
-import { pode, requirePermissao } from "@/lib/auth/session";
-import { formatarData } from "@/lib/utils/format";
+import { hasPermission, requirePermission } from "@/lib/auth/session";
+import { formatDate } from "@/lib/utils/format";
 
 export const metadata = { title: "Cache do site" };
 
-function Alvo({ item, escopos }: { item: LimpezaCache; escopos: SituacaoCache["scopes"] }) {
+function Target({ item, scopes }: { item: CacheCleanup; scopes: CacheStatus["scopes"] }) {
   if (item.items.length) return <>Imóvel {item.items[item.items.length - 1]}</>;
-  const nomes = item.scopes.length ? item.scopes.map((s) => escopos.find((e) => e.value === s)?.label.split(" (")[0] ?? s).join(", ") : "Tudo";
-  return <>{nomes}</>;
+  const names = item.scopes.length ? item.scopes.map((s) => scopes.find((e) => e.value === s)?.label.split(" (")[0] ?? s).join(", ") : "Tudo";
+  return <>{names}</>;
 }
 
 export default async function CachePage() {
-  const sessao = await requirePermissao("public_cache");
-  const situacao = await apiFetch<SituacaoCache>("/public-cache/");
-  const nomePortal = (slug: string) => situacao.portals.find((p) => p.slug === slug)?.name ?? slug;
+  const session = await requirePermission("public_cache");
+  const status = await apiFetch<CacheStatus>("/public-cache/");
+  const portalName = (slug: string) => status.portals.find((p) => p.slug === slug)?.name ?? slug;
 
   return (
     <>
       <PageHeader
-        titulo="Cache do site"
-        descricao="O cache se renova sozinho quando um dado muda. Use esta tela quando algo não atualizou no site."
+        title="Cache do site"
+        description="O cache se renova sozinho quando um dado muda. Use esta tela quando algo não atualizou no site."
         crumbs={[{ label: "Cache do site" }]}
       />
 
@@ -36,8 +36,8 @@ export default async function CachePage() {
             <CardDescription>Limpa o cache da API e avisa o site para buscar os dados novos.</CardDescription>
           </CardHeader>
           <CardContent>
-            {pode(sessao, "public_cache", "create") ? (
-              <LimparCache portais={situacao.portals} escopos={situacao.scopes} />
+            {hasPermission(session, "public_cache", "create") ? (
+              <ClearCache portals={status.portals} scopes={status.scopes} />
             ) : (
               <p className="text-sm text-muted-foreground">Seu perfil pode ver esta tela, mas não limpar o cache.</p>
             )}
@@ -52,18 +52,18 @@ export default async function CachePage() {
             <dl className="grid gap-3 text-sm">
               <div className="flex items-center justify-between gap-3">
                 <dt className="text-muted-foreground">Cache da API</dt>
-                <dd>{situacao.enabled ? <Badge variant="secondary">Ligado</Badge> : <Badge variant="destructive">Desligado</Badge>}</dd>
+                <dd>{status.enabled ? <Badge variant="secondary">Ligado</Badge> : <Badge variant="destructive">Desligado</Badge>}</dd>
               </div>
               <div className="flex items-center justify-between gap-3">
                 <dt className="text-muted-foreground">Armazenamento</dt>
-                <dd className="font-mono text-xs">{situacao.backend}</dd>
+                <dd className="font-mono text-xs">{status.backend}</dd>
               </div>
               <div className="flex items-center justify-between gap-3">
                 <dt className="text-muted-foreground">Aviso ao site</dt>
-                <dd>{situacao.site_configured ? <Badge variant="secondary">Configurado</Badge> : <Badge variant="destructive">Sem URL</Badge>}</dd>
+                <dd>{status.site_configured ? <Badge variant="secondary">Configurado</Badge> : <Badge variant="destructive">Sem URL</Badge>}</dd>
               </div>
             </dl>
-            {situacao.backend === "LocMemCache" && (
+            {status.backend === "LocMemCache" && (
               <p className="mt-4 text-xs text-muted-foreground">
                 O cache fica na memória de cada processo da API. Com mais de uma instância rodando, troque para Redis.
               </p>
@@ -78,7 +78,7 @@ export default async function CachePage() {
           <CardDescription>Manuais e de importações. O histórico recomeça a cada deploy da API.</CardDescription>
         </CardHeader>
         <CardContent>
-          {situacao.history.length === 0 ? (
+          {status.history.length === 0 ? (
             <p className="text-sm text-muted-foreground">Nenhuma limpeza registrada desde o último deploy.</p>
           ) : (
             <Table>
@@ -92,13 +92,13 @@ export default async function CachePage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {situacao.history.map((h) => (
+                {status.history.map((h) => (
                   <TableRow key={`${h.at}-${h.user}`}>
-                    <TableCell className="whitespace-nowrap">{formatarData(h.at, true)}</TableCell>
+                    <TableCell className="whitespace-nowrap">{formatDate(h.at, true)}</TableCell>
                     <TableCell>{h.origin === "batch" ? <Badge variant="outline">Importação</Badge> : h.user}</TableCell>
-                    <TableCell>{h.portal ? nomePortal(h.portal) : "Todos"}</TableCell>
+                    <TableCell>{h.portal ? portalName(h.portal) : "Todos"}</TableCell>
                     <TableCell>
-                      <Alvo item={h} escopos={situacao.scopes} />
+                      <Target item={h} scopes={status.scopes} />
                     </TableCell>
                     <TableCell>
                       {h.site_ok === null ? (

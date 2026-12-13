@@ -17,12 +17,12 @@ export class ApiError extends Error {
   }
 }
 
-function extrairErros(error: Envelope<unknown>["error"]): Record<string, string[]> | null {
+function extractErrors(error: Envelope<unknown>["error"]): Record<string, string[]> | null {
   if (!error || typeof error !== "object") return null;
   const out: Record<string, string[]> = {};
-  for (const [campo, valor] of Object.entries(error)) {
-    if (campo === "detail") continue;
-    out[campo] = Array.isArray(valor) ? valor.map(String) : [String(valor)];
+  for (const [field, value] of Object.entries(error)) {
+    if (field === "detail") continue;
+    out[field] = Array.isArray(value) ? value.map(String) : [String(value)];
   }
   return Object.keys(out).length ? out : null;
 }
@@ -69,14 +69,14 @@ export async function apiFetch<T>(path: string, init: ApiInit = {}): Promise<T> 
   if (json && typeof json === "object" && "success" in json) {
     const env = json as Envelope<T>;
     if (!res.ok || !env.success) {
-      throw new ApiError(res.status, env.message || res.statusText, extrairErros(env.error));
+      throw new ApiError(res.status, env.message || res.statusText, extractErrors(env.error));
     }
     return env.data;
   }
 
   if (!res.ok) {
     const detail = (json as { detail?: string } | null)?.detail;
-    throw new ApiError(res.status, detail || res.statusText, json ? extrairErros(json as Envelope<unknown>["error"]) : null);
+    throw new ApiError(res.status, detail || res.statusText, json ? extractErrors(json as Envelope<unknown>["error"]) : null);
   }
   return json as T;
 }

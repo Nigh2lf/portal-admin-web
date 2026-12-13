@@ -1,17 +1,17 @@
 import { PageHeader } from "@/components/layout/page-header";
-import { BairroForm } from "@/features/bairros/bairro-form";
-import { recurso } from "@/lib/api/resources";
-import { requirePermissao } from "@/lib/auth/session";
+import { NeighborhoodForm } from "@/features/neighborhoods/neighborhood-form";
+import { resource } from "@/lib/api/resources";
+import { requirePermission } from "@/lib/auth/session";
 
 export const metadata = { title: "Novo bairro" };
 
-export default async function NovoBairroPage() {
-  await requirePermissao("neighborhood", "create");
-  const estados = await recurso.lookup("states").catch(() => []);
+export default async function NewNeighborhoodPage() {
+  await requirePermission("neighborhood", "create");
+  const states = await resource.lookup("states").catch(() => []);
   return (
     <>
-      <PageHeader titulo="Novo bairro" crumbs={[{ label: "Bairros", href: "/bairros" }, { label: "Novo" }]} />
-      <BairroForm bairro={null} estados={estados} estadoInicial={null} />
+      <PageHeader title="Novo bairro" crumbs={[{ label: "Bairros", href: "/bairros" }, { label: "Novo" }]} />
+      <NeighborhoodForm neighborhood={null} states={states} initialState={null} />
     </>
   );
 }

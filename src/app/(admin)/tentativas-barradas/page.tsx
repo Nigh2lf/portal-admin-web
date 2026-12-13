@@ -4,50 +4,50 @@ import { PaginationBar } from "@/components/data/pagination-bar";
 import { Toolbar } from "@/components/data/toolbar";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
-import { FiltroPeriodo } from "@/features/compartilhado/filtro-periodo";
-import { FILTROS_PERIODO, filtroPortal } from "@/features/compartilhado/filtros";
-import { FORMULARIOS, MOTIVOS_BARRADO, type TentativaBarradaLista } from "@/features/leads/types";
-import { paramsDeBusca, recurso } from "@/lib/api/resources";
-import { requirePermissao } from "@/lib/auth/session";
-import { formatarData } from "@/lib/utils/format";
+import { PeriodFilter } from "@/features/shared/period-filter";
+import { PERIOD_FILTERS, portalSelectFilter } from "@/features/shared/filters";
+import { FORMS, REJECTION_REASONS, type RejectedSubmissionListItem } from "@/features/leads/types";
+import { listParamsFrom, resource } from "@/lib/api/resources";
+import { requirePermission } from "@/lib/auth/session";
+import { formatDate } from "@/lib/utils/format";
 
 export const metadata = { title: "Tentativas barradas" };
 
-const opcoes = (mapa: Record<string, string>) => Object.entries(mapa).map(([value, label]) => ({ value, label }));
+const options = (map: Record<string, string>) => Object.entries(map).map(([value, label]) => ({ value, label }));
 
-export default async function TentativasBarradasPage({ searchParams }: PageProps<"/tentativas-barradas">) {
-  await requirePermissao("rejected_submission");
-  const params = paramsDeBusca(await searchParams, ["reason", "form", "portal", ...FILTROS_PERIODO], { ordering: "-created_at" });
-  const [pagina, fPortal] = await Promise.all([recurso.listar<TentativaBarradaLista>("rejected-submissions", params), filtroPortal()]);
+export default async function RejectedSubmissionsPage({ searchParams }: PageProps<"/tentativas-barradas">) {
+  await requirePermission("rejected_submission");
+  const params = listParamsFrom(await searchParams, ["reason", "form", "portal", ...PERIOD_FILTERS], { ordering: "-created_at" });
+  const [page, fPortal] = await Promise.all([resource.list<RejectedSubmissionListItem>("rejected-submissions", params), portalSelectFilter()]);
 
   return (
     <>
       <PageHeader
-        titulo="Tentativas barradas"
-        descricao="Envios dos formulários públicos que não viraram lead: remetente bloqueado ou reCAPTCHA reprovado."
+        title="Tentativas barradas"
+        description="Envios dos formulários públicos que não viraram lead: remetente bloqueado ou reCAPTCHA reprovado."
         crumbs={[{ label: "Tentativas barradas" }]}
       />
       <Toolbar
         placeholder="Buscar por nome, e-mail, telefone ou IP…"
-        filtros={[
-          { nome: "reason", rotulo: "Motivo", opcoes: opcoes(MOTIVOS_BARRADO) },
-          { nome: "form", rotulo: "Formulário", opcoes: opcoes(FORMULARIOS) },
+        filters={[
+          { name: "reason", label: "Motivo", options: options(REJECTION_REASONS) },
+          { name: "form", label: "Formulário", options: options(FORMS) },
           fPortal,
         ]}
       >
-        <FiltroPeriodo />
+        <PeriodFilter />
       </Toolbar>
       <DataTable
-        linhas={pagina.results}
-        ordenacaoAtual={params.ordering as string}
-        colunas={[
-          { chave: "created_at", titulo: "Quando", ordenavel: "created_at", render: (t) => <Link href={`/tentativas-barradas/${t.id}`} className="font-medium hover:underline">{formatarData(t.created_at, true)}</Link> },
-          { chave: "reason", titulo: "Motivo", ordenavel: "reason", render: (t) => <Badge variant="outline">{MOTIVOS_BARRADO[t.reason] ?? t.reason}</Badge> },
-          { chave: "form", titulo: "Formulário", ordenavel: "form", render: (t) => FORMULARIOS[t.form] ?? t.form },
+        rows={page.results}
+        currentOrdering={params.ordering as string}
+        columns={[
+          { key: "created_at", title: "Quando", sortable: "created_at", render: (t) => <Link href={`/tentativas-barradas/${t.id}`} className="font-medium hover:underline">{formatDate(t.created_at, true)}</Link> },
+          { key: "reason", title: "Motivo", sortable: "reason", render: (t) => <Badge variant="outline">{REJECTION_REASONS[t.reason] ?? t.reason}</Badge> },
+          { key: "form", title: "Formulário", sortable: "form", render: (t) => FORMS[t.form] ?? t.form },
           {
-            chave: "email",
-            titulo: "Remetente",
-            ordenavel: "email",
+            key: "email",
+            title: "Remetente",
+            sortable: "email",
             render: (t) => (
               <div className="flex flex-col text-sm">
                 <span>{t.name || "—"}</span>
@@ -55,13 +55,13 @@ export default async function TentativasBarradasPage({ searchParams }: PageProps
               </div>
             ),
           },
-          { chave: "ip_address", titulo: "IP", render: (t) => <span className="font-mono text-xs">{t.ip_address ?? "—"}</span> },
-          { chave: "recaptcha_score", titulo: "Score", render: (t) => (t.recaptcha_score === null ? "—" : t.recaptcha_score.toLocaleString("pt-BR", { maximumFractionDigits: 2 })) },
-          { chave: "portal_name", titulo: "Portal", render: (t) => t.portal_name ?? "—" },
+          { key: "ip_address", title: "IP", render: (t) => <span className="font-mono text-xs">{t.ip_address ?? "—"}</span> },
+          { key: "recaptcha_score", title: "Score", render: (t) => (t.recaptcha_score === null ? "—" : t.recaptcha_score.toLocaleString("pt-BR", { maximumFractionDigits: 2 })) },
+          { key: "portal_name", title: "Portal", render: (t) => t.portal_name ?? "—" },
         ]}
-        vazio={{ titulo: "Nenhuma tentativa barrada", descricao: "Aqui aparecem os envios recusados pelo antispam ou pelo reCAPTCHA." }}
+        empty={{ title: "Nenhuma tentativa barrada", description: "Aqui aparecem os envios recusados pelo antispam ou pelo reCAPTCHA." }}
       />
-      <PaginationBar pagina={pagina} />
+      <PaginationBar page={page} />
     </>
   );
 }

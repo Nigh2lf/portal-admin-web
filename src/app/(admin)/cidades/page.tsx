@@ -8,19 +8,19 @@ import { Toolbar } from "@/components/data/toolbar";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import type { CidadeLista } from "@/features/cidades/types";
-import { FILTRO_STATUS, opcoesDeLookup } from "@/features/comum/helpers";
-import { paramsDeBusca, recurso } from "@/lib/api/resources";
-import { pode, requirePermissao } from "@/lib/auth/session";
-import { formatarData } from "@/lib/utils/format";
+import type { CityListItem } from "@/features/cities/types";
+import { STATUS_FILTER, lookupOptions } from "@/features/common/helpers";
+import { listParamsFrom, resource } from "@/lib/api/resources";
+import { hasPermission, requirePermission } from "@/lib/auth/session";
+import { formatDate } from "@/lib/utils/format";
 
 export const metadata = { title: "Cidades" };
 
-export default async function CidadesPage({ searchParams }: PageProps<"/cidades">) {
-  const sessao = await requirePermissao("city");
-  const params = paramsDeBusca(await searchParams, ["state", "is_active"], { ordering: "name" });
-  const [pagina, estados] = await Promise.all([recurso.listar<CidadeLista>("cities", params), recurso.lookup("states").catch(() => [])]);
-  const botaoNovo = pode(sessao, "city", "create") ? (
+export default async function CitiesPage({ searchParams }: PageProps<"/cidades">) {
+  const session = await requirePermission("city");
+  const params = listParamsFrom(await searchParams, ["state", "is_active"], { ordering: "name" });
+  const [page, states] = await Promise.all([resource.list<CityListItem>("cities", params), resource.lookup("states").catch(() => [])]);
+  const newButton = hasPermission(session, "city", "create") ? (
     <Button asChild>
       <Link href="/cidades/novo"><Plus data-icon="inline-start" /> Nova cidade</Link>
     </Button>
@@ -28,32 +28,32 @@ export default async function CidadesPage({ searchParams }: PageProps<"/cidades"
 
   return (
     <>
-      <PageHeader titulo="Cidades" descricao="Cidades atendidas pelos portais e usadas nos imóveis." crumbs={[{ label: "Cidades" }]} acoes={botaoNovo} />
-      <Toolbar placeholder="Buscar por nome, slug ou UF…" filtros={[{ nome: "state", rotulo: "Estado", opcoes: opcoesDeLookup(estados) }, FILTRO_STATUS]} />
+      <PageHeader title="Cidades" description="Cidades atendidas pelos portais e usadas nos imóveis." crumbs={[{ label: "Cidades" }]} actions={newButton} />
+      <Toolbar placeholder="Buscar por nome, slug ou UF…" filters={[{ name: "state", label: "Estado", options: lookupOptions(states) }, STATUS_FILTER]} />
       <DataTable
-        linhas={pagina.results}
-        ordenacaoAtual={params.ordering as string}
-        colunas={[
-          { chave: "name", titulo: "Nome", ordenavel: "name", render: (c) => <Link href={`/cidades/${c.id}`} className="font-medium hover:underline">{c.name}</Link> },
-          { chave: "state_code", titulo: "UF", ordenavel: "state__code", className: "w-20", render: (c) => <Badge variant="secondary" className="font-mono">{c.state_code}</Badge> },
-          { chave: "slug", titulo: "Slug", ordenavel: "slug", render: (c) => <span className="font-mono text-xs text-muted-foreground">{c.slug}</span> },
-          { chave: "is_active", titulo: "Status", render: (c) => <StatusBadge ativo={c.is_active} rotulos={["Ativa", "Inativa"]} /> },
-          { chave: "created_at", titulo: "Criada em", ordenavel: "created_at", render: (c) => formatarData(c.created_at) },
+        rows={page.results}
+        currentOrdering={params.ordering as string}
+        columns={[
+          { key: "name", title: "Nome", sortable: "name", render: (c) => <Link href={`/cidades/${c.id}`} className="font-medium hover:underline">{c.name}</Link> },
+          { key: "state_code", title: "UF", sortable: "state__code", className: "w-20", render: (c) => <Badge variant="secondary" className="font-mono">{c.state_code}</Badge> },
+          { key: "slug", title: "Slug", sortable: "slug", render: (c) => <span className="font-mono text-xs text-muted-foreground">{c.slug}</span> },
+          { key: "is_active", title: "Status", render: (c) => <StatusBadge active={c.is_active} labels={["Ativa", "Inativa"]} /> },
+          { key: "created_at", title: "Criada em", sortable: "created_at", render: (c) => formatDate(c.created_at) },
         ]}
-        acoes={(c) => (
+        actions={(c) => (
           <RowActions
             id={c.id}
-            editarHref={`/cidades/${c.id}`}
-            recurso="cities"
-            rotulo={`a cidade ${c.name}/${c.state_code}`}
-            revalidar={["/cidades"]}
-            podeEditar={pode(sessao, "city", "update")}
-            podeExcluir={pode(sessao, "city", "delete")}
+            editHref={`/cidades/${c.id}`}
+            resource="cities"
+            label={`a cidade ${c.name}/${c.state_code}`}
+            revalidate={["/cidades"]}
+            canEdit={hasPermission(session, "city", "update")}
+            canDelete={hasPermission(session, "city", "delete")}
           />
         )}
-        vazio={{ titulo: "Nenhuma cidade encontrada", descricao: "Ajuste os filtros ou cadastre uma nova cidade.", acao: botaoNovo }}
+        empty={{ title: "Nenhuma cidade encontrada", description: "Ajuste os filtros ou cadastre uma nova cidade.", action: newButton }}
       />
-      <PaginationBar pagina={pagina} />
+      <PaginationBar page={page} />
     </>
   );
 }

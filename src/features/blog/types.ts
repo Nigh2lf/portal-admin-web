@@ -1,4 +1,4 @@
-export interface PostLista {
+export interface PostListItem {
   id: string;
   title: string;
   slug: string;
@@ -11,7 +11,7 @@ export interface PostLista {
   created_at: string;
 }
 
-export interface PostDetalhe extends PostLista {
+export interface PostDetail extends PostListItem {
   excerpt: string;
   body: string;
   legacy_id: number | null;

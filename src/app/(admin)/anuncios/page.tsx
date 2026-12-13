@@ -8,24 +8,24 @@ import { Toolbar } from "@/components/data/toolbar";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import type { AnuncioLista } from "@/features/anuncios/types";
-import { FILTRO_STATUS, opcoesDeLookup } from "@/features/comum/helpers";
-import { urlMidia } from "@/features/comum/midia";
-import { paramsDeBusca, recurso } from "@/lib/api/resources";
-import { pode, requirePermissao } from "@/lib/auth/session";
-import { formatarData } from "@/lib/utils/format";
+import type { AdListItem } from "@/features/ads/types";
+import { STATUS_FILTER, lookupOptions } from "@/features/common/helpers";
+import { mediaUrl } from "@/features/common/media";
+import { listParamsFrom, resource } from "@/lib/api/resources";
+import { hasPermission, requirePermission } from "@/lib/auth/session";
+import { formatDate } from "@/lib/utils/format";
 
 export const metadata = { title: "Anúncios" };
 
-export default async function AnunciosPage({ searchParams }: PageProps<"/anuncios">) {
-  const sessao = await requirePermissao("ad");
-  const params = paramsDeBusca(await searchParams, ["portal", "placement", "is_active"], { ordering: "-created_at" });
-  const [pagina, portais, espacos] = await Promise.all([
-    recurso.listar<AnuncioLista>("ads", params),
-    recurso.lookup("portals").catch(() => []),
-    recurso.lookup("ad-placements").catch(() => []),
+export default async function AdsPage({ searchParams }: PageProps<"/anuncios">) {
+  const session = await requirePermission("ad");
+  const params = listParamsFrom(await searchParams, ["portal", "placement", "is_active"], { ordering: "-created_at" });
+  const [page, portals, adSpaces] = await Promise.all([
+    resource.list<AdListItem>("ads", params),
+    resource.lookup("portals").catch(() => []),
+    resource.lookup("ad-placements").catch(() => []),
   ]);
-  const botaoNovo = pode(sessao, "ad", "create") ? (
+  const newButton = hasPermission(session, "ad", "create") ? (
     <Button asChild>
       <Link href="/anuncios/novo"><Plus data-icon="inline-start" /> Novo anúncio</Link>
     </Button>
@@ -33,25 +33,25 @@ export default async function AnunciosPage({ searchParams }: PageProps<"/anuncio
 
   return (
     <>
-      <PageHeader titulo="Anúncios" descricao="Peças publicitárias veiculadas nos espaços de cada portal." crumbs={[{ label: "Anúncios" }]} acoes={botaoNovo} />
+      <PageHeader title="Anúncios" description="Peças publicitárias veiculadas nos espaços de cada portal." crumbs={[{ label: "Anúncios" }]} actions={newButton} />
       <Toolbar
         placeholder="Buscar por nome, link ou portal…"
-        filtros={[
-          { nome: "portal", rotulo: "Portal", opcoes: opcoesDeLookup(portais) },
-          { nome: "placement", rotulo: "Espaço", opcoes: opcoesDeLookup(espacos) },
-          FILTRO_STATUS,
+        filters={[
+          { name: "portal", label: "Portal", options: lookupOptions(portals) },
+          { name: "placement", label: "Espaço", options: lookupOptions(adSpaces) },
+          STATUS_FILTER,
         ]}
       />
       <DataTable
-        linhas={pagina.results}
-        ordenacaoAtual={params.ordering as string}
-        colunas={[
+        rows={page.results}
+        currentOrdering={params.ordering as string}
+        columns={[
           {
-            chave: "image_url",
-            titulo: "Imagem",
+            key: "image_url",
+            title: "Imagem",
             className: "w-20",
             render: (a) => {
-              const src = urlMidia(a.image_url);
+              const src = mediaUrl(a.image_url);
               return (
                 <span className="flex h-10 w-16 items-center justify-center overflow-hidden rounded border bg-muted">
                   {src ? (
@@ -64,27 +64,27 @@ export default async function AnunciosPage({ searchParams }: PageProps<"/anuncio
               );
             },
           },
-          { chave: "name", titulo: "Nome", ordenavel: "name", render: (a) => <Link href={`/anuncios/${a.id}`} className="font-medium hover:underline">{a.name}</Link> },
-          { chave: "portal_name", titulo: "Portal" },
-          { chave: "placement", titulo: "Espaço", render: (a) => <span className="flex items-center gap-2"><Badge variant="secondary" className="font-mono">{a.placement_code}</Badge>{a.placement_name}</span> },
-          { chave: "starts_at", titulo: "Início", ordenavel: "starts_at", render: (a) => formatarData(a.starts_at, true) },
-          { chave: "ends_at", titulo: "Fim", ordenavel: "ends_at", render: (a) => formatarData(a.ends_at, true) },
-          { chave: "is_active", titulo: "Status", ordenavel: "is_active", render: (a) => <StatusBadge ativo={a.is_active} /> },
+          { key: "name", title: "Nome", sortable: "name", render: (a) => <Link href={`/anuncios/${a.id}`} className="font-medium hover:underline">{a.name}</Link> },
+          { key: "portal_name", title: "Portal" },
+          { key: "placement", title: "Espaço", render: (a) => <span className="flex items-center gap-2"><Badge variant="secondary" className="font-mono">{a.placement_code}</Badge>{a.placement_name}</span> },
+          { key: "starts_at", title: "Início", sortable: "starts_at", render: (a) => formatDate(a.starts_at, true) },
+          { key: "ends_at", title: "Fim", sortable: "ends_at", render: (a) => formatDate(a.ends_at, true) },
+          { key: "is_active", title: "Status", sortable: "is_active", render: (a) => <StatusBadge active={a.is_active} /> },
         ]}
-        acoes={(a) => (
+        actions={(a) => (
           <RowActions
             id={a.id}
-            editarHref={`/anuncios/${a.id}`}
-            recurso="ads"
-            rotulo={`o anúncio ${a.name}`}
-            revalidar={["/anuncios"]}
-            podeEditar={pode(sessao, "ad", "update")}
-            podeExcluir={pode(sessao, "ad", "delete")}
+            editHref={`/anuncios/${a.id}`}
+            resource="ads"
+            label={`o anúncio ${a.name}`}
+            revalidate={["/anuncios"]}
+            canEdit={hasPermission(session, "ad", "update")}
+            canDelete={hasPermission(session, "ad", "delete")}
           />
         )}
-        vazio={{ titulo: "Nenhum anúncio encontrado", descricao: "Ajuste os filtros ou cadastre um novo anúncio.", acao: botaoNovo }}
+        empty={{ title: "Nenhum anúncio encontrado", description: "Ajuste os filtros ou cadastre um novo anúncio.", action: newButton }}
       />
-      <PaginationBar pagina={pagina} />
+      <PaginationBar page={page} />
     </>
   );
 }

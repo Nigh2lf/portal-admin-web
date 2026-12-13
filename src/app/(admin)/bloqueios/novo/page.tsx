@@ -1,15 +1,15 @@
 import { PageHeader } from "@/components/layout/page-header";
-import { BloqueioForm } from "@/features/bloqueios/bloqueio-form";
-import { requirePermissao } from "@/lib/auth/session";
+import { BlockedSenderForm } from "@/features/blocked-senders/blocked-sender-form";
+import { requirePermission } from "@/lib/auth/session";
 
 export const metadata = { title: "Novo bloqueio" };
 
-export default async function NovoBloqueioPage() {
-  await requirePermissao("blocked_sender", "create");
+export default async function NewBlockedSenderPage() {
+  await requirePermission("blocked_sender", "create");
   return (
     <>
-      <PageHeader titulo="Novo bloqueio" crumbs={[{ label: "Remetentes bloqueados", href: "/bloqueios" }, { label: "Novo" }]} />
-      <BloqueioForm bloqueio={null} />
+      <PageHeader title="Novo bloqueio" crumbs={[{ label: "Remetentes bloqueados", href: "/bloqueios" }, { label: "Novo" }]} />
+      <BlockedSenderForm blockedSender={null} />
     </>
   );
 }

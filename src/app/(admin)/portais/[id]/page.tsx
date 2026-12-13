@@ -1,37 +1,37 @@
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
-import { urlMidia } from "@/features/comum/midia";
-import { PortalForm } from "@/features/portais/portal-form";
-import type { PortalDetalhe } from "@/features/portais/types";
+import { mediaUrl } from "@/features/common/media";
+import { PortalForm } from "@/features/portals/portal-form";
+import type { PortalDetail } from "@/features/portals/types";
 import { ApiError } from "@/lib/api/client";
-import { recurso } from "@/lib/api/resources";
-import { requirePermissao } from "@/lib/auth/session";
+import { resource } from "@/lib/api/resources";
+import { requirePermission } from "@/lib/auth/session";
 
 export const metadata = { title: "Editar portal" };
 
-export default async function EditarPortalPage({ params }: PageProps<"/portais/[id]">) {
-  await requirePermissao("portal", "update");
+export default async function EditPortalPage({ params }: PageProps<"/portais/[id]">) {
+  await requirePermission("portal", "update");
   const { id } = await params;
-  const [portal, cidades, portais] = await Promise.all([
-    recurso.obter<PortalDetalhe>("portals", id).catch((e) => {
+  const [portal, cities, portals] = await Promise.all([
+    resource.get<PortalDetail>("portals", id).catch((e) => {
       if (e instanceof ApiError && e.status === 404) return null;
       throw e;
     }),
-    recurso.lookup("cities").catch(() => []),
-    recurso.lookup("portals").catch(() => []),
+    resource.lookup("cities").catch(() => []),
+    resource.lookup("portals").catch(() => []),
   ]);
   if (!portal) notFound();
-  const comUrlsAbsolutas: PortalDetalhe = {
+  const withAbsoluteUrls: PortalDetail = {
     ...portal,
-    logo_url: urlMidia(portal.logo_url),
-    logo_mobile_url: urlMidia(portal.logo_mobile_url),
-    og_image_url: urlMidia(portal.og_image_url),
-    watermark_url: urlMidia(portal.watermark_url),
+    logo_url: mediaUrl(portal.logo_url),
+    logo_mobile_url: mediaUrl(portal.logo_mobile_url),
+    og_image_url: mediaUrl(portal.og_image_url),
+    watermark_url: mediaUrl(portal.watermark_url),
   };
   return (
     <>
-      <PageHeader titulo={portal.name} descricao={portal.domain} crumbs={[{ label: "Portais", href: "/portais" }, { label: "Editar" }]} />
-      <PortalForm portal={comUrlsAbsolutas} cidades={cidades} portais={portais.filter((p) => p.key !== portal.id)} />
+      <PageHeader title={portal.name} description={portal.domain} crumbs={[{ label: "Portais", href: "/portais" }, { label: "Editar" }]} />
+      <PortalForm portal={withAbsoluteUrls} cities={cities} portals={portals.filter((p) => p.key !== portal.id)} />
     </>
   );
 }

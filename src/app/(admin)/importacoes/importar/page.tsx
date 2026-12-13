@@ -1,19 +1,19 @@
 import { PageHeader } from "@/components/layout/page-header";
-import { BatchProgress } from "@/features/importacoes/batch-progress";
-import { ImportForm } from "@/features/importacoes/import-form";
+import { BatchProgress } from "@/features/imports/batch-progress";
+import { ImportForm } from "@/features/imports/import-form";
 import type {
-  AnuncianteXml,
+  AdvertiserXml,
   ImportBatchDetail,
-} from "@/features/importacoes/types";
+} from "@/features/imports/types";
 import { apiFetch } from "@/lib/api/client";
-import { requirePermissao } from "@/lib/auth/session";
+import { requirePermission } from "@/lib/auth/session";
 
 export const metadata = { title: "Importar agora" };
 
-export default async function ImportarAgoraPage() {
-  await requirePermissao("xml_import_run", "create");
+export default async function ImportNowPage() {
+  await requirePermission("xml_import_run", "create");
   const [advertisers, activeBatch] = await Promise.all([
-    apiFetch<AnuncianteXml[]>("/xml-import-runs/advertisers/"),
+    apiFetch<AdvertiserXml[]>("/xml-import-runs/advertisers/"),
     apiFetch<ImportBatchDetail | null>(
       "/xml-import-runs/batches/active/",
     ).catch(() => null),
@@ -22,8 +22,8 @@ export default async function ImportarAgoraPage() {
   return (
     <>
       <PageHeader
-        titulo="Importar agora"
-        descricao="Escolha todos os anunciantes ou alguns deles. O progresso aparece aqui e na lista de importações."
+        title="Importar agora"
+        description="Escolha todos os anunciantes ou alguns deles. O progresso aparece aqui e na lista de importações."
         crumbs={[
           { label: "Importações XML", href: "/importacoes" },
           { label: "Importar agora" },

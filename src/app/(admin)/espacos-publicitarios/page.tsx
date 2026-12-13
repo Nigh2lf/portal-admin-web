@@ -8,24 +8,24 @@ import { Toolbar } from "@/components/data/toolbar";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { FILTRO_STATUS } from "@/features/comum/helpers";
-import { ROTULO_PAGINA, ROTULO_TIPO, TIPOS, type EspacoLista } from "@/features/espacos-publicitarios/types";
-import { paramsDeBusca, recurso } from "@/lib/api/resources";
-import { pode, requirePermissao } from "@/lib/auth/session";
-import { formatarMoeda } from "@/lib/utils/format";
+import { STATUS_FILTER } from "@/features/common/helpers";
+import { PAGE_LABEL, TYPE_LABEL, TYPES, type AdSpaceListItem } from "@/features/ad-spaces/types";
+import { listParamsFrom, resource } from "@/lib/api/resources";
+import { hasPermission, requirePermission } from "@/lib/auth/session";
+import { formatCurrency } from "@/lib/utils/format";
 
 export const metadata = { title: "Espaços publicitários" };
 
-export default async function EspacosPage({ searchParams }: PageProps<"/espacos-publicitarios">) {
-  const sessao = await requirePermissao("ad_placement");
+export default async function AdSpacesPage({ searchParams }: PageProps<"/espacos-publicitarios">) {
+  const session = await requirePermission("ad_placement");
   // Na API, o filtro `page` (HOME/SEARCH/PROPERTY) colide com o `page` da paginação e `?page=1`
   // devolve 400. Enquanto o backend não renomear o filtro, listamos sem `page` (uma página só,
   // com `page_size` alto) e não oferecemos o filtro por página.
-  const params = paramsDeBusca(await searchParams, ["kind", "is_active"], { ordering: "code", page_size: 100 });
-  const { page: _paginaIgnorada, ...paramsSemPage } = params;
-  void _paginaIgnorada;
-  const pagina = await recurso.listar<EspacoLista>("ad-placements", paramsSemPage);
-  const botaoNovo = pode(sessao, "ad_placement", "create") ? (
+  const params = listParamsFrom(await searchParams, ["kind", "is_active"], { ordering: "code", page_size: 100 });
+  const { page: _ignoredPage, ...paramsWithoutPage } = params;
+  void _ignoredPage;
+  const page = await resource.list<AdSpaceListItem>("ad-placements", paramsWithoutPage);
+  const newButton = hasPermission(session, "ad_placement", "create") ? (
     <Button asChild>
       <Link href="/espacos-publicitarios/novo"><Plus data-icon="inline-start" /> Novo espaço</Link>
     </Button>
@@ -33,34 +33,34 @@ export default async function EspacosPage({ searchParams }: PageProps<"/espacos-
 
   return (
     <>
-      <PageHeader titulo="Espaços publicitários" descricao="Posições de anúncio disponíveis nas páginas dos portais." crumbs={[{ label: "Espaços publicitários" }]} acoes={botaoNovo} />
-      <Toolbar placeholder="Buscar por código ou nome…" filtros={[{ nome: "kind", rotulo: "Formato", opcoes: TIPOS.map((t) => ({ value: t.value, label: t.label })) }, FILTRO_STATUS]} />
+      <PageHeader title="Espaços publicitários" description="Posições de anúncio disponíveis nas páginas dos portais." crumbs={[{ label: "Espaços publicitários" }]} actions={newButton} />
+      <Toolbar placeholder="Buscar por código ou nome…" filters={[{ name: "kind", label: "Formato", options: TYPES.map((t) => ({ value: t.value, label: t.label })) }, STATUS_FILTER]} />
       <DataTable
-        linhas={pagina.results}
-        ordenacaoAtual={params.ordering as string}
-        colunas={[
-          { chave: "code", titulo: "Código", ordenavel: "code", className: "w-24", render: (e) => <Badge variant="secondary" className="font-mono">{e.code}</Badge> },
-          { chave: "name", titulo: "Nome", ordenavel: "name", render: (e) => <Link href={`/espacos-publicitarios/${e.id}`} className="font-medium hover:underline">{e.name}</Link> },
-          { chave: "page", titulo: "Página", ordenavel: "page", render: (e) => ROTULO_PAGINA[e.page] ?? e.page },
-          { chave: "kind", titulo: "Formato", ordenavel: "kind", render: (e) => ROTULO_TIPO[e.kind] ?? e.kind },
-          { chave: "dimensoes", titulo: "Dimensões", render: (e) => <span className="font-mono text-xs">{e.width}×{e.height}</span> },
-          { chave: "monthly_price", titulo: "Valor mensal", ordenavel: "monthly_price", render: (e) => formatarMoeda(e.monthly_price) },
-          { chave: "is_active", titulo: "Status", render: (e) => <StatusBadge ativo={e.is_active} /> },
+        rows={page.results}
+        currentOrdering={params.ordering as string}
+        columns={[
+          { key: "code", title: "Código", sortable: "code", className: "w-24", render: (e) => <Badge variant="secondary" className="font-mono">{e.code}</Badge> },
+          { key: "name", title: "Nome", sortable: "name", render: (e) => <Link href={`/espacos-publicitarios/${e.id}`} className="font-medium hover:underline">{e.name}</Link> },
+          { key: "page", title: "Página", sortable: "page", render: (e) => PAGE_LABEL[e.page] ?? e.page },
+          { key: "kind", title: "Formato", sortable: "kind", render: (e) => TYPE_LABEL[e.kind] ?? e.kind },
+          { key: "dimensoes", title: "Dimensões", render: (e) => <span className="font-mono text-xs">{e.width}×{e.height}</span> },
+          { key: "monthly_price", title: "Valor mensal", sortable: "monthly_price", render: (e) => formatCurrency(e.monthly_price) },
+          { key: "is_active", title: "Status", render: (e) => <StatusBadge active={e.is_active} /> },
         ]}
-        acoes={(e) => (
+        actions={(e) => (
           <RowActions
             id={e.id}
-            editarHref={`/espacos-publicitarios/${e.id}`}
-            recurso="ad-placements"
-            rotulo={`o espaço ${e.code}`}
-            revalidar={["/espacos-publicitarios"]}
-            podeEditar={pode(sessao, "ad_placement", "update")}
-            podeExcluir={pode(sessao, "ad_placement", "delete")}
+            editHref={`/espacos-publicitarios/${e.id}`}
+            resource="ad-placements"
+            label={`o espaço ${e.code}`}
+            revalidate={["/espacos-publicitarios"]}
+            canEdit={hasPermission(session, "ad_placement", "update")}
+            canDelete={hasPermission(session, "ad_placement", "delete")}
           />
         )}
-        vazio={{ titulo: "Nenhum espaço publicitário encontrado", descricao: "Cadastre os espaços antes de criar anúncios.", acao: botaoNovo }}
+        empty={{ title: "Nenhum espaço publicitário encontrado", description: "Cadastre os espaços antes de criar anúncios.", action: newButton }}
       />
-      <PaginationBar pagina={pagina} />
+      <PaginationBar page={page} />
     </>
   );
 }

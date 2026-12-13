@@ -10,13 +10,13 @@ import {
   type UserSummary,
 } from "@/features/dashboard/data";
 import { MetricCard } from "@/features/dashboard/metric-card";
-import { pode, requireSession } from "@/lib/auth/session";
+import { hasPermission, requireSession } from "@/lib/auth/session";
 
 const RECENT_DAYS = 30;
 
 export default async function DashboardPage() {
-  const sessao = await requireSession();
-  const can = (viewName: string) => pode(sessao, viewName);
+  const session = await requireSession();
+  const can = (viewName: string) => hasPermission(session, viewName);
   const since = daysAgoIso(RECENT_DAYS);
   const skip = Promise.resolve(null);
 
@@ -38,8 +38,8 @@ export default async function DashboardPage() {
   return (
     <>
       <PageHeader
-        titulo={`Olá, ${sessao.name.split(" ")[0] || "admin"}`}
-        descricao="Resumo dos portais de imóveis: o que está cadastrado e o que está ativo."
+        title={`Olá, ${session.name.split(" ")[0] || "admin"}`}
+        description="Resumo dos portais de imóveis: o que está cadastrado e o que está ativo."
       />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {can("property") ? (
@@ -125,8 +125,8 @@ export default async function DashboardPage() {
       <section className="mt-8">
         <h2 className="mb-3 text-lg font-semibold">Atalhos</h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {NAV.flatMap((g) => g.itens)
-            .filter((it) => pode(sessao, it.viewName))
+          {NAV.flatMap((g) => g.items)
+            .filter((it) => hasPermission(session, it.viewName))
             .map((it) => (
               <Link key={it.href} href={it.href} className="rounded-lg border bg-card px-4 py-3 text-sm hover:border-primary/40 hover:bg-accent">
                 {it.label}

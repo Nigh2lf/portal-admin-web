@@ -8,26 +8,26 @@ import { Toolbar } from "@/components/data/toolbar";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import type { UsuarioLista } from "@/features/usuarios/types";
-import { paramsDeBusca, recurso } from "@/lib/api/resources";
-import { pode, requirePermissao } from "@/lib/auth/session";
-import { formatarData } from "@/lib/utils/format";
+import type { UserListItem } from "@/features/users/types";
+import { listParamsFrom, resource } from "@/lib/api/resources";
+import { hasPermission, requirePermission } from "@/lib/auth/session";
+import { formatDate } from "@/lib/utils/format";
 
 export const metadata = { title: "Usuários" };
 
-export default async function UsuariosPage({ searchParams }: PageProps<"/usuarios">) {
-  const sessao = await requirePermissao("user");
-  const params = paramsDeBusca(await searchParams, [], { ordering: "-created_at" });
-  const pagina = await recurso.listar<UsuarioLista>("users", params);
+export default async function UsersPage({ searchParams }: PageProps<"/usuarios">) {
+  const session = await requirePermission("user");
+  const params = listParamsFrom(await searchParams, [], { ordering: "-created_at" });
+  const page = await resource.list<UserListItem>("users", params);
 
   return (
     <>
       <PageHeader
-        titulo="Usuários"
-        descricao="Contas que acessam o painel administrativo."
+        title="Usuários"
+        description="Contas que acessam o painel administrativo."
         crumbs={[{ label: "Usuários" }]}
-        acoes={
-          pode(sessao, "user", "create") && (
+        actions={
+          hasPermission(session, "user", "create") && (
             <Button asChild>
               <Link href="/usuarios/novo"><Plus data-icon="inline-start" /> Novo usuário</Link>
             </Button>
@@ -36,29 +36,29 @@ export default async function UsuariosPage({ searchParams }: PageProps<"/usuario
       />
       <Toolbar placeholder="Buscar por nome ou e-mail…" />
       <DataTable
-        linhas={pagina.results}
-        ordenacaoAtual={params.ordering as string}
-        colunas={[
-          { chave: "name", titulo: "Nome", ordenavel: "name", render: (u) => <Link href={`/usuarios/${u.id}`} className="font-medium hover:underline">{u.name || "—"}</Link> },
-          { chave: "email", titulo: "E-mail", ordenavel: "email" },
-          { chave: "role", titulo: "Papel", render: (u) => <Badge variant={u.role === "ADMIN" ? "default" : "secondary"}>{u.role === "ADMIN" ? "Administrador" : "Usuário"}</Badge> },
-          { chave: "is_active", titulo: "Status", render: (u) => <StatusBadge ativo={u.is_active} /> },
-          { chave: "created_at", titulo: "Criado em", ordenavel: "created_at", render: (u) => formatarData(u.created_at) },
+        rows={page.results}
+        currentOrdering={params.ordering as string}
+        columns={[
+          { key: "name", title: "Nome", sortable: "name", render: (u) => <Link href={`/usuarios/${u.id}`} className="font-medium hover:underline">{u.name || "—"}</Link> },
+          { key: "email", title: "E-mail", sortable: "email" },
+          { key: "role", title: "Papel", render: (u) => <Badge variant={u.role === "ADMIN" ? "default" : "secondary"}>{u.role === "ADMIN" ? "Administrador" : "Usuário"}</Badge> },
+          { key: "is_active", title: "Status", render: (u) => <StatusBadge active={u.is_active} /> },
+          { key: "created_at", title: "Criado em", sortable: "created_at", render: (u) => formatDate(u.created_at) },
         ]}
-        acoes={(u) => (
+        actions={(u) => (
           <RowActions
             id={u.id}
-            editarHref={`/usuarios/${u.id}`}
-            recurso="users"
-            rotulo={`o usuário ${u.email}`}
-            revalidar={["/usuarios"]}
-            podeEditar={pode(sessao, "user", "update")}
-            podeExcluir={pode(sessao, "user", "delete") && u.id !== sessao.user_id}
+            editHref={`/usuarios/${u.id}`}
+            resource="users"
+            label={`o usuário ${u.email}`}
+            revalidate={["/usuarios"]}
+            canEdit={hasPermission(session, "user", "update")}
+            canDelete={hasPermission(session, "user", "delete") && u.id !== session.user_id}
           />
         )}
-        vazio={{ titulo: "Nenhum usuário encontrado" }}
+        empty={{ title: "Nenhum usuário encontrado" }}
       />
-      <PaginationBar pagina={pagina} />
+      <PaginationBar page={page} />
     </>
   );
 }

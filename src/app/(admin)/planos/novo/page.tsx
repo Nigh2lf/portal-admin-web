@@ -1,15 +1,15 @@
 import { PageHeader } from "@/components/layout/page-header";
-import { PlanoForm } from "@/features/planos/plano-form";
-import { requirePermissao } from "@/lib/auth/session";
+import { PlanForm } from "@/features/plans/plan-form";
+import { requirePermission } from "@/lib/auth/session";
 
 export const metadata = { title: "Novo plano" };
 
-export default async function NovoPlanoPage() {
-  await requirePermissao("plan", "create");
+export default async function NewPlanPage() {
+  await requirePermission("plan", "create");
   return (
     <>
-      <PageHeader titulo="Novo plano" crumbs={[{ label: "Planos", href: "/planos" }, { label: "Novo" }]} />
-      <PlanoForm plano={null} />
+      <PageHeader title="Novo plano" crumbs={[{ label: "Planos", href: "/planos" }, { label: "Novo" }]} />
+      <PlanForm plan={null} />
     </>
   );
 }

@@ -1,28 +1,28 @@
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
-import { PerfilForm } from "@/features/perfis/perfil-form";
-import type { MenuComPermissoes, PerfilDetalhe } from "@/features/perfis/types";
+import { ProfileForm } from "@/features/profiles/profile-form";
+import type { MenuWithPermissions, ProfileDetail } from "@/features/profiles/types";
 import { ApiError, apiFetch } from "@/lib/api/client";
-import { recurso } from "@/lib/api/resources";
-import { requirePermissao } from "@/lib/auth/session";
+import { resource } from "@/lib/api/resources";
+import { requirePermission } from "@/lib/auth/session";
 
 export const metadata = { title: "Editar perfil" };
 
-export default async function EditarPerfilPage({ params }: PageProps<"/perfis/[id]">) {
-  await requirePermissao("profile", "update");
+export default async function EditProfilePage({ params }: PageProps<"/perfis/[id]">) {
+  await requirePermission("profile", "update");
   const { id } = await params;
-  const [perfil, menus] = await Promise.all([
-    recurso.obter<PerfilDetalhe>("profiles", id).catch((e) => {
+  const [profile, menus] = await Promise.all([
+    resource.get<ProfileDetail>("profiles", id).catch((e) => {
       if (e instanceof ApiError && e.status === 404) return null;
       throw e;
     }),
-    apiFetch<MenuComPermissoes[]>("/profiles/menus-permissions/"),
+    apiFetch<MenuWithPermissions[]>("/profiles/menus-permissions/"),
   ]);
-  if (!perfil) notFound();
+  if (!profile) notFound();
   return (
     <>
-      <PageHeader titulo={perfil.name} crumbs={[{ label: "Perfis de acesso", href: "/perfis" }, { label: "Editar" }]} />
-      <PerfilForm perfil={perfil} menus={menus} />
+      <PageHeader title={profile.name} crumbs={[{ label: "Perfis de acesso", href: "/perfis" }, { label: "Editar" }]} />
+      <ProfileForm profile={profile} menus={menus} />
     </>
   );
 }

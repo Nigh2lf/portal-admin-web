@@ -1,9 +1,9 @@
-export interface EscopoCache {
+export interface CacheScope {
   value: string;
   label: string;
 }
 
-export interface LimpezaCache {
+export interface CacheCleanup {
   at: string;
   origin: "manual" | "batch";
   user: string;
@@ -14,22 +14,22 @@ export interface LimpezaCache {
   site_error: string;
 }
 
-export interface SituacaoCache {
+export interface CacheStatus {
   enabled: boolean;
   backend: string;
   site_configured: boolean;
-  scopes: EscopoCache[];
+  scopes: CacheScope[];
   portals: Array<{ slug: string; name: string }>;
-  history: LimpezaCache[];
+  history: CacheCleanup[];
 }
 
-export interface PedidoLimpeza {
+export interface CleanupRequest {
   portal: string;
   scopes: string[];
   property_code: string;
 }
 
-export interface ResultadoLimpeza {
+export interface CleanupResult {
   tags: string[];
   site: { ok: boolean; status: number | null; error: string } | null;
 }

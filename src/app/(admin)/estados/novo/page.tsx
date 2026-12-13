@@ -1,15 +1,15 @@
 import { PageHeader } from "@/components/layout/page-header";
-import { EstadoForm } from "@/features/estados/estado-form";
-import { requirePermissao } from "@/lib/auth/session";
+import { StateForm } from "@/features/states/state-form";
+import { requirePermission } from "@/lib/auth/session";
 
 export const metadata = { title: "Novo estado" };
 
-export default async function NovoEstadoPage() {
-  await requirePermissao("state", "create");
+export default async function NewStatePage() {
+  await requirePermission("state", "create");
   return (
     <>
-      <PageHeader titulo="Novo estado" crumbs={[{ label: "Estados", href: "/estados" }, { label: "Novo" }]} />
-      <EstadoForm estado={null} />
+      <PageHeader title="Novo estado" crumbs={[{ label: "Estados", href: "/estados" }, { label: "Novo" }]} />
+      <StateForm state={null} />
     </>
   );
 }

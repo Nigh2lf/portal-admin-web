@@ -3,76 +3,76 @@ import { DataTable } from "@/components/data/data-table";
 import { PaginationBar } from "@/components/data/pagination-bar";
 import { Toolbar } from "@/components/data/toolbar";
 import { PageHeader } from "@/components/layout/page-header";
-import { FiltroPeriodo } from "@/features/compartilhado/filtro-periodo";
-import { FILTROS_PERIODO, filtroAnunciante, filtroPortal } from "@/features/compartilhado/filtros";
-import { BotaoReenviar } from "@/features/disparos/botao-reenviar";
-import { EventoEntregaBadge, StatusDisparoBadge } from "@/features/disparos/status-disparo";
-import { CANAIS_DISPARO, STATUS_DISPARO, TIPOS_DISPARO, origemDoDisparo, rotuloTipoDisparo, type DisparoLista } from "@/features/disparos/types";
-import { paramsDeBusca, recurso } from "@/lib/api/resources";
-import { pode, requirePermissao } from "@/lib/auth/session";
-import { formatarData } from "@/lib/utils/format";
+import { PeriodFilter } from "@/features/shared/period-filter";
+import { PERIOD_FILTERS, advertiserSelectFilter, portalSelectFilter } from "@/features/shared/filters";
+import { ResendButton } from "@/features/dispatches/resend-button";
+import { DeliveryEventBadge, DispatchStatusBadge } from "@/features/dispatches/dispatch-status";
+import { DISPATCH_CHANNELS, DISPATCH_STATUS, DISPATCH_KINDS, dispatchOrigin, dispatchKindLabel, type DispatchListItem } from "@/features/dispatches/types";
+import { listParamsFrom, resource } from "@/lib/api/resources";
+import { hasPermission, requirePermission } from "@/lib/auth/session";
+import { formatDate } from "@/lib/utils/format";
 
 export const metadata = { title: "Disparos" };
 
-const opcoes = (mapa: Record<string, string>) => Object.entries(mapa).map(([value, label]) => ({ value, label }));
+const options = (map: Record<string, string>) => Object.entries(map).map(([value, label]) => ({ value, label }));
 
-export default async function DisparosPage({ searchParams }: PageProps<"/disparos">) {
-  const sessao = await requirePermissao("dispatch");
-  const params = paramsDeBusca(await searchParams, ["status", "channel", "kind", "portal", "advertiser", ...FILTROS_PERIODO], { ordering: "-created_at" });
-  const [pagina, fPortal, fAnunciante] = await Promise.all([
-    recurso.listar<DisparoLista>("dispatches", params),
-    filtroPortal(),
-    filtroAnunciante(),
+export default async function DispatchesPage({ searchParams }: PageProps<"/disparos">) {
+  const session = await requirePermission("dispatch");
+  const params = listParamsFrom(await searchParams, ["status", "channel", "kind", "portal", "advertiser", ...PERIOD_FILTERS], { ordering: "-created_at" });
+  const [page, fPortal, fAdvertiser] = await Promise.all([
+    resource.list<DispatchListItem>("dispatches", params),
+    portalSelectFilter(),
+    advertiserSelectFilter(),
   ]);
-  const podeReenviar = pode(sessao, "dispatch", "create");
+  const canResend = hasPermission(session, "dispatch", "create");
 
   return (
     <>
       <PageHeader
-        titulo="Disparos"
-        descricao="Cada e-mail e cada chamada de CRM feitos pelo sistema, com destinatário e resultado. Pendente antigo é envio que se perdeu: reenvie."
+        title="Disparos"
+        description="Cada e-mail e cada chamada de CRM feitos pelo sistema, com destinatário e resultado. Pendente antigo é envio que se perdeu: reenvie."
         crumbs={[{ label: "Disparos" }]}
       />
       <Toolbar
         placeholder="Buscar por destinatário ou assunto…"
-        filtros={[
-          { nome: "status", rotulo: "Status", opcoes: opcoes(STATUS_DISPARO) },
-          { nome: "channel", rotulo: "Canal", opcoes: opcoes(CANAIS_DISPARO) },
-          { nome: "kind", rotulo: "Tipo", opcoes: opcoes(TIPOS_DISPARO) },
+        filters={[
+          { name: "status", label: "Status", options: options(DISPATCH_STATUS) },
+          { name: "channel", label: "Canal", options: options(DISPATCH_CHANNELS) },
+          { name: "kind", label: "Tipo", options: options(DISPATCH_KINDS) },
           fPortal,
-          fAnunciante,
+          fAdvertiser,
         ]}
       >
-        <FiltroPeriodo />
+        <PeriodFilter />
       </Toolbar>
       <DataTable
-        linhas={pagina.results}
-        ordenacaoAtual={params.ordering as string}
-        colunas={[
-          { chave: "created_at", titulo: "Registrado em", ordenavel: "created_at", render: (d) => formatarData(d.created_at, true) },
+        rows={page.results}
+        currentOrdering={params.ordering as string}
+        columns={[
+          { key: "created_at", title: "Registrado em", sortable: "created_at", render: (d) => formatDate(d.created_at, true) },
           {
-            chave: "kind",
-            titulo: "Envio",
-            ordenavel: "kind",
+            key: "kind",
+            title: "Envio",
+            sortable: "kind",
             render: (d) => {
-              const origem = origemDoDisparo(d);
+              const origin = dispatchOrigin(d);
               return (
                 <div className="flex flex-col">
-                  <Link href={`/disparos/${d.id}`} className="font-medium hover:underline">{rotuloTipoDisparo(d.kind)}</Link>
-                  {origem &&
-                    (origem.href ? (
-                      <Link href={origem.href} className="text-xs text-muted-foreground hover:underline">{origem.rotulo}</Link>
+                  <Link href={`/disparos/${d.id}`} className="font-medium hover:underline">{dispatchKindLabel(d.kind)}</Link>
+                  {origin &&
+                    (origin.href ? (
+                      <Link href={origin.href} className="text-xs text-muted-foreground hover:underline">{origin.label}</Link>
                     ) : (
-                      <span className="text-xs text-muted-foreground">{origem.rotulo}</span>
+                      <span className="text-xs text-muted-foreground">{origin.label}</span>
                     ))}
                 </div>
               );
             },
           },
           {
-            chave: "recipient",
-            titulo: "Destinatário",
-            ordenavel: "recipient",
+            key: "recipient",
+            title: "Destinatário",
+            sortable: "recipient",
             render: (d) => (
               <div className="flex flex-col text-sm">
                 <span className="break-all">{d.recipient || "Sem destinatário"}</span>
@@ -81,23 +81,23 @@ export default async function DisparosPage({ searchParams }: PageProps<"/disparo
             ),
           },
           {
-            chave: "status",
-            titulo: "Status",
-            ordenavel: "status",
+            key: "status",
+            title: "Status",
+            sortable: "status",
             render: (d) => (
               <div className="flex flex-col items-start gap-1">
-                <StatusDisparoBadge status={d.status} />
+                <DispatchStatusBadge status={d.status} />
                 {d.attempts > 1 && <span className="text-xs text-muted-foreground">{d.attempts} tentativas</span>}
               </div>
             ),
           },
-          { chave: "delivery_event", titulo: "Entrega", render: (d) => <EventoEntregaBadge evento={d.delivery_event} /> },
-          { chave: "portal_name", titulo: "Portal", render: (d) => d.portal_name ?? "—" },
+          { key: "delivery_event", title: "Entrega", render: (d) => <DeliveryEventBadge event={d.delivery_event} /> },
+          { key: "portal_name", title: "Portal", render: (d) => d.portal_name ?? "—" },
         ]}
-        acoes={(d) => (podeReenviar && d.can_resend && d.status !== "SENT" ? <BotaoReenviar id={d.id} compacto /> : null)}
-        vazio={{ titulo: "Nenhum disparo encontrado", descricao: "Os disparos são gravados automaticamente a cada e-mail ou chamada de CRM." }}
+        actions={(d) => (canResend && d.can_resend && d.status !== "SENT" ? <ResendButton id={d.id} compact /> : null)}
+        empty={{ title: "Nenhum disparo encontrado", description: "Os disparos são gravados automaticamente a cada e-mail ou chamada de CRM." }}
       />
-      <PaginationBar pagina={pagina} />
+      <PaginationBar page={page} />
     </>
   );
 }

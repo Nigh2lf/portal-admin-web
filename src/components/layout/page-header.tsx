@@ -6,7 +6,7 @@ export interface Crumb {
   href?: string;
 }
 
-export function PageHeader({ titulo, descricao, crumbs = [], acoes }: { titulo: string; descricao?: string; crumbs?: Crumb[]; acoes?: React.ReactNode }) {
+export function PageHeader({ title, description, crumbs = [], actions }: { title: string; description?: string; crumbs?: Crumb[]; actions?: React.ReactNode }) {
   return (
     <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>
@@ -21,10 +21,10 @@ export function PageHeader({ titulo, descricao, crumbs = [], acoes }: { titulo: 
             ))}
           </nav>
         )}
-        <h1 className="text-2xl font-semibold tracking-tight">{titulo}</h1>
-        {descricao && <p className="mt-1 text-sm text-muted-foreground">{descricao}</p>}
+        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+        {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
       </div>
-      {acoes && <div className="flex shrink-0 gap-2">{acoes}</div>}
+      {actions && <div className="flex shrink-0 gap-2">{actions}</div>}
     </div>
   );
 }

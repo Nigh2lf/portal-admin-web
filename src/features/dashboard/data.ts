@@ -1,7 +1,7 @@
 import "server-only";
 
 import { apiFetch } from "@/lib/api/client";
-import { recurso } from "@/lib/api/resources";
+import { resource } from "@/lib/api/resources";
 import type { ListParams } from "@/lib/api/types";
 
 export interface UserSummary {
@@ -39,7 +39,7 @@ export async function fetchSummary<T>(path: string): Promise<T | null> {
 /** Total de uma listagem com os filtros informados; `null` se a API falhar. */
 export async function fetchCount(path: string, params: ListParams = {}): Promise<number | null> {
   try {
-    const page = await recurso.listar<{ id: string }>(path, { ...params, page_size: 1 });
+    const page = await resource.list<{ id: string }>(path, { ...params, page_size: 1 });
     return page.count;
   } catch {
     return null;

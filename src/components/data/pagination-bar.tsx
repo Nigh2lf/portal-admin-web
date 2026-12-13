@@ -6,7 +6,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Paginated } from "@/lib/api/types";
 
-export function PaginationBar({ pagina }: { pagina: Pick<Paginated<unknown>, "count" | "page" | "total_pages" | "page_size"> }) {
+export function PaginationBar({ page }: { page: Pick<Paginated<unknown>, "count" | "page" | "total_pages" | "page_size"> }) {
   const pathname = usePathname();
   const sp = useSearchParams();
   const link = (p: number) => {
@@ -14,24 +14,24 @@ export function PaginationBar({ pagina }: { pagina: Pick<Paginated<unknown>, "co
     q.set("page", String(p));
     return `${pathname}?${q.toString()}`;
   };
-  const inicio = pagina.count === 0 ? 0 : (pagina.page - 1) * pagina.page_size + 1;
-  const fim = Math.min(pagina.count, pagina.page * pagina.page_size);
+  const start = page.count === 0 ? 0 : (page.page - 1) * page.page_size + 1;
+  const end = Math.min(page.count, page.page * page.page_size);
   return (
     <div className="mt-4 flex flex-col items-center justify-between gap-3 text-sm text-muted-foreground sm:flex-row">
       <p>
-        {inicio}–{fim} de {pagina.count.toLocaleString("pt-BR")}
+        {start}–{end} de {page.count.toLocaleString("pt-BR")}
       </p>
       <div className="flex items-center gap-2">
-        <Button asChild variant="outline" size="sm" disabled={pagina.page <= 1}>
-          <Link href={link(Math.max(1, pagina.page - 1))} aria-disabled={pagina.page <= 1}>
+        <Button asChild variant="outline" size="sm" disabled={page.page <= 1}>
+          <Link href={link(Math.max(1, page.page - 1))} aria-disabled={page.page <= 1}>
             <ChevronLeft data-icon="inline-start" /> Anterior
           </Link>
         </Button>
         <span>
-          Página {pagina.page} de {Math.max(1, pagina.total_pages)}
+          Página {page.page} de {Math.max(1, page.total_pages)}
         </span>
-        <Button asChild variant="outline" size="sm" disabled={pagina.page >= pagina.total_pages}>
-          <Link href={link(Math.min(pagina.total_pages, pagina.page + 1))} aria-disabled={pagina.page >= pagina.total_pages}>
+        <Button asChild variant="outline" size="sm" disabled={page.page >= page.total_pages}>
+          <Link href={link(Math.min(page.total_pages, page.page + 1))} aria-disabled={page.page >= page.total_pages}>
             Próxima <ChevronRight data-icon="inline-end" />
           </Link>
         </Button>

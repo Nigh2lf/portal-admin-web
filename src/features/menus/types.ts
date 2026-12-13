@@ -1,4 +1,4 @@
-export interface MenuItemLista {
+export interface MenuItemListItem {
   id: string;
   portal: string;
   portal_name: string;
@@ -10,7 +10,7 @@ export interface MenuItemLista {
   updated_at: string;
 }
 
-export interface MenuItemDetalhe {
+export interface MenuItemDetail {
   id: string;
   portal: string;
   portal_name: string;

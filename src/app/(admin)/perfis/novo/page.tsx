@@ -1,18 +1,18 @@
 import { PageHeader } from "@/components/layout/page-header";
-import { PerfilForm } from "@/features/perfis/perfil-form";
-import type { MenuComPermissoes } from "@/features/perfis/types";
+import { ProfileForm } from "@/features/profiles/profile-form";
+import type { MenuWithPermissions } from "@/features/profiles/types";
 import { apiFetch } from "@/lib/api/client";
-import { requirePermissao } from "@/lib/auth/session";
+import { requirePermission } from "@/lib/auth/session";
 
 export const metadata = { title: "Novo perfil" };
 
-export default async function NovoPerfilPage() {
-  await requirePermissao("profile", "create");
-  const menus = await apiFetch<MenuComPermissoes[]>("/profiles/menus-permissions/");
+export default async function NewProfilePage() {
+  await requirePermission("profile", "create");
+  const menus = await apiFetch<MenuWithPermissions[]>("/profiles/menus-permissions/");
   return (
     <>
-      <PageHeader titulo="Novo perfil" crumbs={[{ label: "Perfis de acesso", href: "/perfis" }, { label: "Novo" }]} />
-      <PerfilForm perfil={null} menus={menus} />
+      <PageHeader title="Novo perfil" crumbs={[{ label: "Perfis de acesso", href: "/perfis" }, { label: "Novo" }]} />
+      <ProfileForm profile={null} menus={menus} />
     </>
   );
 }

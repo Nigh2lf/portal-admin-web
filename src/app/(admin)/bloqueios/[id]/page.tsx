@@ -1,29 +1,29 @@
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
-import { BloqueioForm } from "@/features/bloqueios/bloqueio-form";
-import type { BloqueioDetalhe } from "@/features/bloqueios/types";
+import { BlockedSenderForm } from "@/features/blocked-senders/blocked-sender-form";
+import type { BlockedSenderDetail } from "@/features/blocked-senders/types";
 import { ApiError } from "@/lib/api/client";
-import { recurso } from "@/lib/api/resources";
-import { requirePermissao } from "@/lib/auth/session";
+import { resource } from "@/lib/api/resources";
+import { requirePermission } from "@/lib/auth/session";
 
 export const metadata = { title: "Editar bloqueio" };
 
-export default async function EditarBloqueioPage({ params }: PageProps<"/bloqueios/[id]">) {
-  await requirePermissao("blocked_sender", "update");
+export default async function EditBlockedSenderPage({ params }: PageProps<"/bloqueios/[id]">) {
+  await requirePermission("blocked_sender", "update");
   const { id } = await params;
-  const bloqueio = await recurso.obter<BloqueioDetalhe>("blocked-senders", id).catch((e) => {
+  const blockedSender = await resource.get<BlockedSenderDetail>("blocked-senders", id).catch((e) => {
     if (e instanceof ApiError && e.status === 404) return null;
     throw e;
   });
-  if (!bloqueio) notFound();
+  if (!blockedSender) notFound();
   return (
     <>
       <PageHeader
-        titulo={bloqueio.email || bloqueio.ip_address || "Bloqueio"}
-        descricao={bloqueio.reason || undefined}
+        title={blockedSender.email || blockedSender.ip_address || "Bloqueio"}
+        description={blockedSender.reason || undefined}
         crumbs={[{ label: "Remetentes bloqueados", href: "/bloqueios" }, { label: "Editar" }]}
       />
-      <BloqueioForm bloqueio={bloqueio} />
+      <BlockedSenderForm blockedSender={blockedSender} />
     </>
   );
 }

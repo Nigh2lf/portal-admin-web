@@ -1,29 +1,29 @@
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
 import { BannerForm } from "@/features/banners/banner-form";
-import type { BannerDetalhe } from "@/features/banners/types";
-import { urlMidia } from "@/features/comum/midia";
+import type { BannerDetail } from "@/features/banners/types";
+import { mediaUrl } from "@/features/common/media";
 import { ApiError } from "@/lib/api/client";
-import { recurso } from "@/lib/api/resources";
-import { requirePermissao } from "@/lib/auth/session";
+import { resource } from "@/lib/api/resources";
+import { requirePermission } from "@/lib/auth/session";
 
 export const metadata = { title: "Editar banner" };
 
-export default async function EditarBannerPage({ params }: PageProps<"/banners/[id]">) {
-  await requirePermissao("banner", "update");
+export default async function EditBannerPage({ params }: PageProps<"/banners/[id]">) {
+  await requirePermission("banner", "update");
   const { id } = await params;
-  const [banner, portais] = await Promise.all([
-    recurso.obter<BannerDetalhe>("banners", id).catch((e) => {
+  const [banner, portals] = await Promise.all([
+    resource.get<BannerDetail>("banners", id).catch((e) => {
       if (e instanceof ApiError && e.status === 404) return null;
       throw e;
     }),
-    recurso.lookup("portals").catch(() => []),
+    resource.lookup("portals").catch(() => []),
   ]);
   if (!banner) notFound();
   return (
     <>
-      <PageHeader titulo="Editar banner" descricao={banner.portal_name ?? "Todos os portais"} crumbs={[{ label: "Banners do hero", href: "/banners" }, { label: "Editar" }]} />
-      <BannerForm banner={{ ...banner, home_image_url: urlMidia(banner.home_image_url), inner_image_url: urlMidia(banner.inner_image_url) }} portais={portais} />
+      <PageHeader title="Editar banner" description={banner.portal_name ?? "Todos os portais"} crumbs={[{ label: "Banners do hero", href: "/banners" }, { label: "Editar" }]} />
+      <BannerForm banner={{ ...banner, home_image_url: mediaUrl(banner.home_image_url), inner_image_url: mediaUrl(banner.inner_image_url) }} portals={portals} />
     </>
   );
 }

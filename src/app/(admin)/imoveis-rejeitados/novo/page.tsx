@@ -1,15 +1,15 @@
 import { PageHeader } from "@/components/layout/page-header";
-import { ImovelRejeitadoForm } from "@/features/imoveis-rejeitados/imovel-rejeitado-form";
-import { requirePermissao } from "@/lib/auth/session";
+import { RejectedPropertyForm } from "@/features/rejected-properties/rejected-property-form";
+import { requirePermission } from "@/lib/auth/session";
 
 export const metadata = { title: "Nova rejeição" };
 
-export default async function NovoImovelRejeitadoPage() {
-  await requirePermissao("rejected_property", "create");
+export default async function NewRejectedPropertyPage() {
+  await requirePermission("rejected_property", "create");
   return (
     <>
-      <PageHeader titulo="Nova rejeição" crumbs={[{ label: "Imóveis rejeitados", href: "/imoveis-rejeitados" }, { label: "Novo" }]} />
-      <ImovelRejeitadoForm registro={null} />
+      <PageHeader title="Nova rejeição" crumbs={[{ label: "Imóveis rejeitados", href: "/imoveis-rejeitados" }, { label: "Novo" }]} />
+      <RejectedPropertyForm record={null} />
     </>
   );
 }

@@ -4,42 +4,42 @@ import { PaginationBar } from "@/components/data/pagination-bar";
 import { RowActions } from "@/components/data/row-actions";
 import { Toolbar } from "@/components/data/toolbar";
 import { PageHeader } from "@/components/layout/page-header";
-import { AcaoVer } from "@/features/compartilhado/acao-ver";
-import { FiltroPeriodo } from "@/features/compartilhado/filtro-periodo";
-import { FiltroExcluidos } from "@/features/leads/filtro-excluidos";
-import { FILTROS_PERIODO, filtroPortal } from "@/features/compartilhado/filtros";
-import type { ContatoLista } from "@/features/leads/types";
-import { paramsDeBusca, recurso } from "@/lib/api/resources";
-import { pode, requirePermissao } from "@/lib/auth/session";
-import { formatarData } from "@/lib/utils/format";
+import { ViewAction } from "@/features/shared/view-action";
+import { PeriodFilter } from "@/features/shared/period-filter";
+import { DeletedFilter } from "@/features/leads/deleted-filter";
+import { PERIOD_FILTERS, portalSelectFilter } from "@/features/shared/filters";
+import type { ContactMessageListItem } from "@/features/leads/types";
+import { listParamsFrom, resource } from "@/lib/api/resources";
+import { hasPermission, requirePermission } from "@/lib/auth/session";
+import { formatDate } from "@/lib/utils/format";
 
 export const metadata = { title: "Contatos do site" };
 
-export default async function ContatosPage({ searchParams }: PageProps<"/contatos">) {
-  const sessao = await requirePermissao("contact_message");
-  const params = paramsDeBusca(await searchParams, ["portal", "deleted", ...FILTROS_PERIODO], { ordering: "-created_at" });
-  const [pagina, fPortal] = await Promise.all([recurso.listar<ContatoLista>("contact-messages", params), filtroPortal()]);
+export default async function ContactMessagesPage({ searchParams }: PageProps<"/contatos">) {
+  const session = await requirePermission("contact_message");
+  const params = listParamsFrom(await searchParams, ["portal", "deleted", ...PERIOD_FILTERS], { ordering: "-created_at" });
+  const [page, fPortal] = await Promise.all([resource.list<ContactMessageListItem>("contact-messages", params), portalSelectFilter()]);
 
   return (
     <>
       <PageHeader
-        titulo="Contatos do site"
-        descricao='Mensagens enviadas pelo formulário "Fale conosco" dos portais.'
+        title="Contatos do site"
+        description='Mensagens enviadas pelo formulário "Fale conosco" dos portais.'
         crumbs={[{ label: "Contatos do site" }]}
       />
-      <Toolbar placeholder="Buscar por nome, e-mail, telefone ou assunto…" filtros={[fPortal]}>
-        <FiltroExcluidos />
-        <FiltroPeriodo />
+      <Toolbar placeholder="Buscar por nome, e-mail, telefone ou assunto…" filters={[fPortal]}>
+        <DeletedFilter />
+        <PeriodFilter />
       </Toolbar>
       <DataTable
-        linhas={pagina.results}
-        ordenacaoAtual={params.ordering as string}
-        colunas={[
-          { chave: "created_at", titulo: "Recebido em", ordenavel: "created_at", render: (c) => formatarData(c.created_at, true) },
-          { chave: "name", titulo: "Nome", ordenavel: "name", render: (c) => <Link href={`/contatos/${c.id}`} className="font-medium hover:underline">{c.name}</Link> },
+        rows={page.results}
+        currentOrdering={params.ordering as string}
+        columns={[
+          { key: "created_at", title: "Recebido em", sortable: "created_at", render: (c) => formatDate(c.created_at, true) },
+          { key: "name", title: "Nome", sortable: "name", render: (c) => <Link href={`/contatos/${c.id}`} className="font-medium hover:underline">{c.name}</Link> },
           {
-            chave: "contato",
-            titulo: "Contato",
+            key: "contato",
+            title: "Contato",
             render: (c) => (
               <div className="flex flex-col text-sm">
                 <span>{c.email}</span>
@@ -47,22 +47,22 @@ export default async function ContatosPage({ searchParams }: PageProps<"/contato
               </div>
             ),
           },
-          { chave: "subject", titulo: "Assunto", ordenavel: "subject", render: (c) => c.subject || "—" },
-          { chave: "portal_name", titulo: "Portal" },
+          { key: "subject", title: "Assunto", sortable: "subject", render: (c) => c.subject || "—" },
+          { key: "portal_name", title: "Portal" },
         ]}
-        acoes={(c) => (
+        actions={(c) => (
           <RowActions
             id={c.id}
-            recurso="contact-messages"
-            rotulo={`o contato de ${c.name}`}
-            revalidar={["/contatos"]}
-            podeExcluir={params.deleted !== "true" && pode(sessao, "contact_message", "delete")}
-            extras={<AcaoVer href={`/contatos/${c.id}`} />}
+            resource="contact-messages"
+            label={`o contato de ${c.name}`}
+            revalidate={["/contatos"]}
+            canDelete={params.deleted !== "true" && hasPermission(session, "contact_message", "delete")}
+            extras={<ViewAction href={`/contatos/${c.id}`} />}
           />
         )}
-        vazio={{ titulo: "Nenhum contato encontrado", descricao: "Os contatos chegam pelo formulário dos portais públicos." }}
+        empty={{ title: "Nenhum contato encontrado", description: "Os contatos chegam pelo formulário dos portais públicos." }}
       />
-      <PaginationBar pagina={pagina} />
+      <PaginationBar page={page} />
     </>
   );
 }

@@ -7,28 +7,28 @@ import { StatusBadge } from "@/components/data/status-badge";
 import { Toolbar } from "@/components/data/toolbar";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
-import type { PostLista } from "@/features/blog/types";
-import { filtroPortal } from "@/features/compartilhado/filtros";
-import { urlMidia } from "@/features/compartilhado/midia";
-import { paramsDeBusca, recurso } from "@/lib/api/resources";
-import { pode, requirePermissao } from "@/lib/auth/session";
-import { formatarData } from "@/lib/utils/format";
+import type { PostListItem } from "@/features/blog/types";
+import { portalSelectFilter } from "@/features/shared/filters";
+import { mediaUrl } from "@/features/shared/media";
+import { listParamsFrom, resource } from "@/lib/api/resources";
+import { hasPermission, requirePermission } from "@/lib/auth/session";
+import { formatDate } from "@/lib/utils/format";
 
 export const metadata = { title: "Blog" };
 
 export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
-  const sessao = await requirePermissao("blog_post");
-  const params = paramsDeBusca(await searchParams, ["portal", "is_published"], { ordering: "-published_at" });
-  const [pagina, fPortal] = await Promise.all([recurso.listar<PostLista>("blog-posts", params), filtroPortal()]);
+  const session = await requirePermission("blog_post");
+  const params = listParamsFrom(await searchParams, ["portal", "is_published"], { ordering: "-published_at" });
+  const [page, fPortal] = await Promise.all([resource.list<PostListItem>("blog-posts", params), portalSelectFilter()]);
 
   return (
     <>
       <PageHeader
-        titulo="Blog"
-        descricao="Posts publicados nos portais. Sem portal, o post vale para todos."
+        title="Blog"
+        description="Posts publicados nos portais. Sem portal, o post vale para todos."
         crumbs={[{ label: "Blog" }]}
-        acoes={
-          pode(sessao, "blog_post", "create") && (
+        actions={
+          hasPermission(session, "blog_post", "create") && (
             <Button asChild>
               <Link href="/blog/novo"><Plus data-icon="inline-start" /> Novo post</Link>
             </Button>
@@ -37,20 +37,20 @@ export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
       />
       <Toolbar
         placeholder="Buscar por título, slug, resumo ou autor…"
-        filtros={[fPortal, { nome: "is_published", rotulo: "Status", opcoes: [{ value: "true", label: "Publicados" }, { value: "false", label: "Rascunhos" }] }]}
+        filters={[fPortal, { name: "is_published", label: "Status", options: [{ value: "true", label: "Publicados" }, { value: "false", label: "Rascunhos" }] }]}
       />
       <DataTable
-        linhas={pagina.results}
-        ordenacaoAtual={params.ordering as string}
-        colunas={[
+        rows={page.results}
+        currentOrdering={params.ordering as string}
+        columns={[
           {
-            chave: "cover_image_url",
-            titulo: "Capa",
+            key: "cover_image_url",
+            title: "Capa",
             className: "w-20",
             render: (p) =>
               p.cover_image_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={urlMidia(p.cover_image_url) ?? undefined} alt="" className="h-10 w-16 rounded border object-cover" />
+                <img src={mediaUrl(p.cover_image_url) ?? undefined} alt="" className="h-10 w-16 rounded border object-cover" />
               ) : (
                 <div className="flex h-10 w-16 items-center justify-center rounded border border-dashed text-muted-foreground" aria-hidden>
                   <ImageOff className="size-4" />
@@ -58,9 +58,9 @@ export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
               ),
           },
           {
-            chave: "title",
-            titulo: "Título",
-            ordenavel: "title",
+            key: "title",
+            title: "Título",
+            sortable: "title",
             render: (p) => (
               <div className="flex flex-col">
                 <Link href={`/blog/${p.id}`} className="font-medium hover:underline">{p.title}</Link>
@@ -68,25 +68,25 @@ export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
               </div>
             ),
           },
-          { chave: "portal_name", titulo: "Portal", render: (p) => p.portal_name ?? <span className="text-muted-foreground">Todos</span> },
-          { chave: "author_name", titulo: "Autor", render: (p) => p.author_name || "—" },
-          { chave: "is_published", titulo: "Status", ordenavel: "is_published", render: (p) => <StatusBadge ativo={p.is_published} rotulos={["Publicado", "Rascunho"]} /> },
-          { chave: "published_at", titulo: "Publicado em", ordenavel: "published_at", render: (p) => formatarData(p.published_at, true) },
+          { key: "portal_name", title: "Portal", render: (p) => p.portal_name ?? <span className="text-muted-foreground">Todos</span> },
+          { key: "author_name", title: "Autor", render: (p) => p.author_name || "—" },
+          { key: "is_published", title: "Status", sortable: "is_published", render: (p) => <StatusBadge active={p.is_published} labels={["Publicado", "Rascunho"]} /> },
+          { key: "published_at", title: "Publicado em", sortable: "published_at", render: (p) => formatDate(p.published_at, true) },
         ]}
-        acoes={(p) => (
+        actions={(p) => (
           <RowActions
             id={p.id}
-            editarHref={`/blog/${p.id}`}
-            recurso="blog-posts"
-            rotulo={`o post "${p.title}"`}
-            revalidar={["/blog"]}
-            podeEditar={pode(sessao, "blog_post", "update")}
-            podeExcluir={pode(sessao, "blog_post", "delete")}
+            editHref={`/blog/${p.id}`}
+            resource="blog-posts"
+            label={`o post "${p.title}"`}
+            revalidate={["/blog"]}
+            canEdit={hasPermission(session, "blog_post", "update")}
+            canDelete={hasPermission(session, "blog_post", "delete")}
           />
         )}
-        vazio={{ titulo: "Nenhum post cadastrado" }}
+        empty={{ title: "Nenhum post cadastrado" }}
       />
-      <PaginationBar pagina={pagina} />
+      <PaginationBar page={page} />
     </>
   );
 }

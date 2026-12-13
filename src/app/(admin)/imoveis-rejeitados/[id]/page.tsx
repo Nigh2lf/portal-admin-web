@@ -1,29 +1,29 @@
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
-import { ImovelRejeitadoForm } from "@/features/imoveis-rejeitados/imovel-rejeitado-form";
-import type { ImovelRejeitadoDetalhe } from "@/features/imoveis-rejeitados/types";
+import { RejectedPropertyForm } from "@/features/rejected-properties/rejected-property-form";
+import type { RejectedPropertyDetail } from "@/features/rejected-properties/types";
 import { ApiError } from "@/lib/api/client";
-import { recurso } from "@/lib/api/resources";
-import { requirePermissao } from "@/lib/auth/session";
+import { resource } from "@/lib/api/resources";
+import { requirePermission } from "@/lib/auth/session";
 
 export const metadata = { title: "Editar rejeição" };
 
-export default async function EditarImovelRejeitadoPage({ params }: PageProps<"/imoveis-rejeitados/[id]">) {
-  await requirePermissao("rejected_property", "update");
+export default async function EditRejectedPropertyPage({ params }: PageProps<"/imoveis-rejeitados/[id]">) {
+  await requirePermission("rejected_property", "update");
   const { id } = await params;
-  const registro = await recurso.obter<ImovelRejeitadoDetalhe>("rejected-properties", id).catch((e) => {
+  const record = await resource.get<RejectedPropertyDetail>("rejected-properties", id).catch((e) => {
     if (e instanceof ApiError && e.status === 404) return null;
     throw e;
   });
-  if (!registro) notFound();
+  if (!record) notFound();
   return (
     <>
       <PageHeader
-        titulo={registro.property_reference_code}
-        descricao={registro.advertiser_name}
+        title={record.property_reference_code}
+        description={record.advertiser_name}
         crumbs={[{ label: "Imóveis rejeitados", href: "/imoveis-rejeitados" }, { label: "Editar" }]}
       />
-      <ImovelRejeitadoForm registro={registro} />
+      <RejectedPropertyForm record={record} />
     </>
   );
 }

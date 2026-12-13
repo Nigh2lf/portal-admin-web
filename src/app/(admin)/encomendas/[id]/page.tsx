@@ -1,23 +1,23 @@
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
-import { BotaoExcluir } from "@/features/compartilhado/botao-excluir";
-import { ListaDetalhe, SecaoDetalhe, TextoLongo } from "@/features/compartilhado/detalhe";
-import { DisparosDoRegistro } from "@/features/disparos/disparos-do-registro";
-import { AvisoExcluido, itensDeOrigem } from "@/features/leads/auditoria";
-import { faixaDePreco } from "@/features/leads/preco";
-import { rotuloFinalidade, rotuloFinanciamento, type EncomendaDetalhe } from "@/features/leads/types";
+import { DeleteButton } from "@/features/shared/delete-button";
+import { DetailList, DetailSection, LongText } from "@/features/shared/detail";
+import { RecordDispatches } from "@/features/dispatches/record-dispatches";
+import { DeletedNotice, originItems } from "@/features/leads/lead-audit";
+import { priceRange } from "@/features/leads/price";
+import { purposeLabel, financingLabel, type PropertyRequestDetail } from "@/features/leads/types";
 import { ApiError } from "@/lib/api/client";
-import { recurso } from "@/lib/api/resources";
-import { pode, requirePermissao } from "@/lib/auth/session";
-import { formatarData, formatarMoeda } from "@/lib/utils/format";
+import { resource } from "@/lib/api/resources";
+import { hasPermission, requirePermission } from "@/lib/auth/session";
+import { formatDate, formatCurrency } from "@/lib/utils/format";
 
 export const metadata = { title: "Encomenda" };
 
-export default async function EncomendaPage({ params }: PageProps<"/encomendas/[id]">) {
-  const sessao = await requirePermissao("property_request");
+export default async function PropertyRequestPage({ params }: PageProps<"/encomendas/[id]">) {
+  const session = await requirePermission("property_request");
   const { id } = await params;
-  const e = await recurso.obter<EncomendaDetalhe>("property-requests", id).catch((err) => {
+  const e = await resource.get<PropertyRequestDetail>("property-requests", id).catch((err) => {
     if (err instanceof ApiError && err.status === 404) return null;
     throw err;
   });
@@ -26,57 +26,57 @@ export default async function EncomendaPage({ params }: PageProps<"/encomendas/[
   return (
     <>
       <PageHeader
-        titulo={e.name}
-        descricao={`Recebida em ${formatarData(e.created_at, true)} pelo portal ${e.portal_name}`}
+        title={e.name}
+        description={`Recebida em ${formatDate(e.created_at, true)} pelo portal ${e.portal_name}`}
         crumbs={[{ label: "Encomendas", href: "/encomendas" }, { label: "Detalhe" }]}
-        acoes={!e.deleted_at && pode(sessao, "property_request", "delete") && <BotaoExcluir recurso="property-requests" id={e.id} rotulo={`a encomenda de ${e.name}`} voltarHref="/encomendas" />}
+        actions={!e.deleted_at && hasPermission(session, "property_request", "delete") && <DeleteButton resource="property-requests" id={e.id} label={`a encomenda de ${e.name}`} backHref="/encomendas" />}
       />
       <div className="flex max-w-4xl flex-col gap-6">
-        <AvisoExcluido lead={e} />
-        <SecaoDetalhe titulo="O que procura">
-          <ListaDetalhe
-            itens={[
-              { rotulo: "Finalidade", valor: <Badge variant="outline">{rotuloFinalidade(e.purpose)}</Badge> },
-              { rotulo: "Tipo de imóvel", valor: e.property_type_name || "Qualquer tipo" },
-              { rotulo: "Cidade", valor: e.city_name },
-              { rotulo: "Bairro", valor: e.neighborhood_name },
-              { rotulo: "Faixa de preço", valor: faixaDePreco(e.min_price, e.max_price) },
-              { rotulo: "Preço mínimo", valor: formatarMoeda(e.min_price) },
-              { rotulo: "Preço máximo", valor: formatarMoeda(e.max_price) },
-              { rotulo: "Forma de pagamento", valor: rotuloFinanciamento(e.funding) },
-              { rotulo: "Em condomínio", valor: e.is_in_condominium === null ? "Indiferente" : e.is_in_condominium ? "Sim" : "Não" },
-              { rotulo: "Enviada a parceiros", valor: e.is_partner_broadcast ? <Badge variant="secondary">Sim</Badge> : "Não" },
+        <DeletedNotice lead={e} />
+        <DetailSection title="O que procura">
+          <DetailList
+            items={[
+              { label: "Finalidade", value: <Badge variant="outline">{purposeLabel(e.purpose)}</Badge> },
+              { label: "Tipo de imóvel", value: e.property_type_name || "Qualquer tipo" },
+              { label: "Cidade", value: e.city_name },
+              { label: "Bairro", value: e.neighborhood_name },
+              { label: "Faixa de preço", value: priceRange(e.min_price, e.max_price) },
+              { label: "Preço mínimo", value: formatCurrency(e.min_price) },
+              { label: "Preço máximo", value: formatCurrency(e.max_price) },
+              { label: "Forma de pagamento", value: financingLabel(e.funding) },
+              { label: "Em condomínio", value: e.is_in_condominium === null ? "Indiferente" : e.is_in_condominium ? "Sim" : "Não" },
+              { label: "Enviada a parceiros", value: e.is_partner_broadcast ? <Badge variant="secondary">Sim</Badge> : "Não" },
             ]}
           />
           <div className="mt-4">
             <p className="mb-1 text-xs font-medium text-muted-foreground">Observações</p>
-            <TextoLongo texto={e.message} vazio="Sem observações." />
+            <LongText text={e.message} empty="Sem observações." />
           </div>
-        </SecaoDetalhe>
+        </DetailSection>
 
-        <SecaoDetalhe titulo="Contato">
-          <ListaDetalhe
-            itens={[
-              { rotulo: "Nome", valor: e.name },
-              { rotulo: "E-mail", valor: <a href={`mailto:${e.email}`} className="hover:underline">{e.email}</a> },
-              { rotulo: "Telefone", valor: e.phone },
-              { rotulo: "Portal", valor: e.portal_name },
-              { rotulo: "Anunciante", valor: e.advertiser_name },
+        <DetailSection title="Contato">
+          <DetailList
+            items={[
+              { label: "Nome", value: e.name },
+              { label: "E-mail", value: <a href={`mailto:${e.email}`} className="hover:underline">{e.email}</a> },
+              { label: "Telefone", value: e.phone },
+              { label: "Portal", value: e.portal_name },
+              { label: "Anunciante", value: e.advertiser_name },
             ]}
           />
-        </SecaoDetalhe>
+        </DetailSection>
 
-        <SecaoDetalhe titulo="Dados técnicos">
-          <ListaDetalhe
-            itens={[
-              ...itensDeOrigem(e),
-              { rotulo: "ID legado", valor: e.legacy_id },
-              { rotulo: "Atualizada em", valor: formatarData(e.updated_at, true) },
+        <DetailSection title="Dados técnicos">
+          <DetailList
+            items={[
+              ...originItems(e),
+              { label: "ID legado", value: e.legacy_id },
+              { label: "Atualizada em", value: formatDate(e.updated_at, true) },
             ]}
           />
-        </SecaoDetalhe>
+        </DetailSection>
 
-        <DisparosDoRegistro tipo="property_request" id={e.id} rota={`/encomendas/${e.id}`} />
+        <RecordDispatches type="property_request" id={e.id} route={`/encomendas/${e.id}`} />
       </div>
     </>
   );

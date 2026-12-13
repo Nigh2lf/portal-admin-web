@@ -46,5 +46,5 @@ export interface ListParams {
   page_size?: number;
   search?: string;
   ordering?: string;
-  [filtro: string]: string | number | boolean | undefined;
+  [filter: string]: string | number | boolean | undefined;
 }

@@ -3,24 +3,24 @@
 import { useRouter } from "next/navigation";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Campo, FormSecao } from "@/components/form/campo";
+import { Field, FormSection } from "@/components/form/field";
 import { FormFooter } from "@/components/form/form-footer";
 import { SelectLookup } from "@/components/form/select-lookup";
-import { CampoImagem } from "@/features/comum/campo-imagem";
-import { CampoSwitch } from "@/features/comum/campo-switch";
-import { tratarResultado } from "@/features/comum/submit";
-import { salvarRecursoMultipart } from "@/lib/actions/crud";
+import { ImageField } from "@/features/common/image-field";
+import { SwitchField } from "@/features/common/switch-field";
+import { handleResult } from "@/features/common/submit";
+import { saveResourceMultipart } from "@/lib/actions/crud";
 import type { LookupOption } from "@/lib/api/types";
-import { bannerSchema, type BannerForm as Valores } from "./schemas";
-import type { BannerDetalhe } from "./types";
+import { bannerSchema, type BannerForm as Values } from "./schemas";
+import type { BannerDetail } from "./types";
 
-export function BannerForm({ banner, portais }: { banner: BannerDetalhe | null; portais: LookupOption[] }) {
+export function BannerForm({ banner, portals }: { banner: BannerDetail | null; portals: LookupOption[] }) {
   const router = useRouter();
-  const { handleSubmit, control, setError, setValue, formState: { errors, isSubmitting } } = useForm<Valores>({
+  const { handleSubmit, control, setError, setValue, formState: { errors, isSubmitting } } = useForm<Values>({
     resolver: zodResolver(bannerSchema(!banner)),
-    defaultValues: { portal: banner?.portal ?? null, home_image: null, inner_image: null, remover_inner_image: false, is_active: banner?.is_active ?? true },
+    defaultValues: { portal: banner?.portal ?? null, home_image: null, inner_image: null, remove_inner_image: false, is_active: banner?.is_active ?? true },
   });
-  const removerInner = useWatch({ control, name: "remover_inner_image" });
+  const removeInner = useWatch({ control, name: "remove_inner_image" });
 
   const onSubmit = handleSubmit(async (v) => {
     const fd = new FormData();
@@ -29,9 +29,9 @@ export function BannerForm({ banner, portais }: { banner: BannerDetalhe | null; 
     fd.append("is_active", v.is_active ? "true" : "false");
     if (v.home_image) fd.append("home_image", v.home_image);
     if (v.inner_image) fd.append("inner_image", v.inner_image);
-    else if (v.remover_inner_image) fd.append("inner_image", "");
-    const r = await salvarRecursoMultipart<BannerDetalhe>("banners", banner?.id ?? null, fd, ["/banners"]);
-    tratarResultado(r, setError, () => {
+    else if (v.remove_inner_image) fd.append("inner_image", "");
+    const r = await saveResourceMultipart<BannerDetail>("banners", banner?.id ?? null, fd, ["/banners"]);
+    handleResult(r, setError, () => {
       router.push("/banners");
       router.refresh();
     });
@@ -39,30 +39,30 @@ export function BannerForm({ banner, portais }: { banner: BannerDetalhe | null; 
 
   return (
     <form onSubmit={onSubmit} className="flex max-w-3xl flex-col gap-6">
-      <FormSecao titulo="Banner" descricao="Imagens de fundo do hero da home e do topo das páginas internas.">
-        <Campo id="portal" rotulo="Portal" erro={errors.portal?.message} ajuda="Deixe em branco para valer em todos os portais.">
+      <FormSection title="Banner" description="Imagens de fundo do hero da home e do topo das páginas internas.">
+        <Field id="portal" label="Portal" error={errors.portal?.message} hint="Deixe em branco para valer em todos os portais.">
           <Controller
             control={control}
             name="portal"
             render={({ field }) => (
-              <SelectLookup id="portal" recurso="portals" opcoesIniciais={portais} value={field.value} onChange={field.onChange} placeholder="Todos os portais" />
+              <SelectLookup id="portal" resource="portals" initialOptions={portals} value={field.value} onChange={field.onChange} placeholder="Todos os portais" />
             )}
           />
-        </Campo>
-        <CampoSwitch control={control} name="is_active" rotulo="Status" textos={["Ativo", "Inativo"]} />
+        </Field>
+        <SwitchField control={control} name="is_active" label="Status" texts={["Ativo", "Inativo"]} />
         <Controller
           control={control}
           name="home_image"
           render={({ field }) => (
-            <CampoImagem
+            <ImageField
               id="home_image"
-              rotulo="Imagem da home (hero)"
-              urlAtual={banner?.home_image_url}
-              arquivo={field.value}
-              onArquivo={field.onChange}
-              erro={errors.home_image?.message}
-              ajuda={banner ? "Selecione um arquivo apenas para substituir a imagem atual." : "Imagem larga, em alta resolução."}
-              obrigatorio={!banner}
+              label="Imagem da home (hero)"
+              currentUrl={banner?.home_image_url}
+              file={field.value}
+              onFile={field.onChange}
+              error={errors.home_image?.message}
+              hint={banner ? "Selecione um arquivo apenas para substituir a imagem atual." : "Imagem larga, em alta resolução."}
+              required={!banner}
               className="sm:col-span-2"
             />
           )}
@@ -71,22 +71,22 @@ export function BannerForm({ banner, portais }: { banner: BannerDetalhe | null; 
           control={control}
           name="inner_image"
           render={({ field }) => (
-            <CampoImagem
+            <ImageField
               id="inner_image"
-              rotulo="Imagem das páginas internas"
-              urlAtual={banner?.inner_image_url}
-              arquivo={field.value}
-              onArquivo={field.onChange}
-              removido={removerInner}
-              onRemover={(r) => setValue("remover_inner_image", r, { shouldDirty: true })}
-              erro={errors.inner_image?.message}
-              ajuda="Opcional. Quando ausente, o portal usa a imagem da home."
+              label="Imagem das páginas internas"
+              currentUrl={banner?.inner_image_url}
+              file={field.value}
+              onFile={field.onChange}
+              removed={removeInner}
+              onRemove={(r) => setValue("remove_inner_image", r, { shouldDirty: true })}
+              error={errors.inner_image?.message}
+              hint="Opcional. Quando ausente, o portal usa a imagem da home."
               className="sm:col-span-2"
             />
           )}
         />
-      </FormSecao>
-      <FormFooter voltarHref="/banners" salvando={isSubmitting} />
+      </FormSection>
+      <FormFooter backHref="/banners" saving={isSubmitting} />
     </form>
   );
 }

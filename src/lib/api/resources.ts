@@ -3,7 +3,7 @@ import "server-only";
 import { apiFetch } from "./client";
 import type { ListParams, LookupOption, Paginated } from "./types";
 
-export function montarQuery(params: ListParams = {}) {
+export function buildQuery(params: ListParams = {}) {
   const q = new URLSearchParams();
   for (const [k, v] of Object.entries(params)) {
     if (v === undefined || v === null || v === "") continue;
@@ -14,26 +14,26 @@ export function montarQuery(params: ListParams = {}) {
 }
 
 /** CRUD genérico sobre um recurso da API (`/api/v1/<recurso>/`). */
-export const recurso = {
-  listar: <T>(path: string, params?: ListParams) => apiFetch<Paginated<T>>(`/${path}/${montarQuery(params)}`),
-  obter: <T>(path: string, id: string) => apiFetch<T>(`/${path}/${id}/`),
-  criar: <T>(path: string, body: unknown) => apiFetch<T>(`/${path}/`, { method: "POST", body }),
-  atualizar: <T>(path: string, id: string, body: unknown, parcial = true) =>
-    apiFetch<T>(`/${path}/${id}/`, { method: parcial ? "PATCH" : "PUT", body }),
-  excluir: (path: string, id: string) => apiFetch<void>(`/${path}/${id}/`, { method: "DELETE" }),
-  lookup: (path: string, params?: ListParams) => apiFetch<LookupOption[]>(`/${path}/lookup/${montarQuery(params)}`),
+export const resource = {
+  list: <T>(path: string, params?: ListParams) => apiFetch<Paginated<T>>(`/${path}/${buildQuery(params)}`),
+  get: <T>(path: string, id: string) => apiFetch<T>(`/${path}/${id}/`),
+  create: <T>(path: string, body: unknown) => apiFetch<T>(`/${path}/`, { method: "POST", body }),
+  update: <T>(path: string, id: string, body: unknown, partial = true) =>
+    apiFetch<T>(`/${path}/${id}/`, { method: partial ? "PATCH" : "PUT", body }),
+  remove: (path: string, id: string) => apiFetch<void>(`/${path}/${id}/`, { method: "DELETE" }),
+  lookup: (path: string, params?: ListParams) => apiFetch<LookupOption[]>(`/${path}/lookup/${buildQuery(params)}`),
 };
 
 /** Lê `searchParams` de uma página de listagem e devolve `ListParams`. */
-export function paramsDeBusca(
+export function listParamsFrom(
   sp: Record<string, string | string[] | undefined>,
-  filtros: string[] = [],
-  padrao: ListParams = {},
+  filters: string[] = [],
+  defaults: ListParams = {},
 ): ListParams {
-  const um = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
-  const out: ListParams = { ...padrao, page: Number(um(sp.page) ?? 1) || 1, page_size: Number(um(sp.page_size) ?? 20) || 20 };
-  if (um(sp.search)) out.search = um(sp.search);
-  if (um(sp.ordering)) out.ordering = um(sp.ordering);
-  for (const f of filtros) if (um(sp[f])) out[f] = um(sp[f]);
+  const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+  const out: ListParams = { ...defaults, page: Number(first(sp.page) ?? 1) || 1, page_size: Number(first(sp.page_size) ?? 20) || 20 };
+  if (first(sp.search)) out.search = first(sp.search);
+  if (first(sp.ordering)) out.ordering = first(sp.ordering);
+  for (const f of filters) if (first(sp[f])) out[f] = first(sp[f]);
   return out;
 }

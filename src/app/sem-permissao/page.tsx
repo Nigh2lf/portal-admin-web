@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-export default function SemPermissaoPage() {
+export default function NoPermissionPage() {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-4 px-4 text-center">
       <ShieldAlert className="size-12 text-warning" aria-hidden />

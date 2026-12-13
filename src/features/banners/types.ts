@@ -1,4 +1,4 @@
-export interface BannerLista {
+export interface BannerListItem {
   id: string;
   portal: string | null;
   portal_name: string | null;
@@ -8,6 +8,6 @@ export interface BannerLista {
   created_at: string;
 }
 
-export interface BannerDetalhe extends BannerLista {
+export interface BannerDetail extends BannerListItem {
   updated_at: string;
 }

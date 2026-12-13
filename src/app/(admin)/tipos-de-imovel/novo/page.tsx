@@ -1,15 +1,15 @@
 import { PageHeader } from "@/components/layout/page-header";
-import { TipoImovelForm } from "@/features/tipos-de-imovel/tipo-imovel-form";
-import { requirePermissao } from "@/lib/auth/session";
+import { PropertyTypeForm } from "@/features/property-types/property-type-form";
+import { requirePermission } from "@/lib/auth/session";
 
 export const metadata = { title: "Novo tipo de imóvel" };
 
-export default async function NovoTipoImovelPage() {
-  await requirePermissao("property_type", "create");
+export default async function NewPropertyTypePage() {
+  await requirePermission("property_type", "create");
   return (
     <>
-      <PageHeader titulo="Novo tipo de imóvel" crumbs={[{ label: "Tipos de imóvel", href: "/tipos-de-imovel" }, { label: "Novo" }]} />
-      <TipoImovelForm tipo={null} />
+      <PageHeader title="Novo tipo de imóvel" crumbs={[{ label: "Tipos de imóvel", href: "/tipos-de-imovel" }, { label: "Novo" }]} />
+      <PropertyTypeForm type={null} />
     </>
   );
 }

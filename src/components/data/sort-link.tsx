@@ -4,14 +4,14 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 
-export function SortLink({ campo, atual, children }: { campo: string; atual?: string; children: React.ReactNode }) {
+export function SortLink({ field, current, children }: { field: string; current?: string; children: React.ReactNode }) {
   const pathname = usePathname();
   const sp = useSearchParams();
-  const asc = atual === campo;
-  const desc = atual === `-${campo}`;
-  const proximo = asc ? `-${campo}` : desc ? "" : campo;
+  const asc = current === field;
+  const desc = current === `-${field}`;
+  const next = asc ? `-${field}` : desc ? "" : field;
   const q = new URLSearchParams(sp.toString());
-  if (proximo) q.set("ordering", proximo);
+  if (next) q.set("ordering", next);
   else q.delete("ordering");
   q.delete("page");
   const Icon = asc ? ArrowUp : desc ? ArrowDown : ArrowUpDown;

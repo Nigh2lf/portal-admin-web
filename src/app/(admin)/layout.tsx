@@ -1,19 +1,19 @@
 import { AdminShell } from "@/components/layout/shell";
 import { NAV } from "@/config/nav";
-import { sair } from "@/lib/auth/actions";
-import { pode, requireSession } from "@/lib/auth/session";
-import { getUsuarioAtual } from "@/lib/auth/usuario-atual";
+import { signOut } from "@/lib/auth/actions";
+import { hasPermission, requireSession } from "@/lib/auth/session";
+import { getCurrentUser } from "@/lib/auth/current-user";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const sessao = await requireSession();
-  const usuario = await getUsuarioAtual();
-  const grupos = NAV.map((g) => ({ ...g, itens: g.itens.filter((it) => pode(sessao, it.viewName)) })).filter((g) => g.itens.length);
+  const session = await requireSession();
+  const user = await getCurrentUser();
+  const groups = NAV.map((g) => ({ ...g, items: g.items.filter((it) => hasPermission(session, it.viewName)) })).filter((g) => g.items.length);
 
   return (
     <AdminShell
-      grupos={grupos}
-      usuario={{ nome: usuario?.name ?? sessao.name, email: usuario?.email ?? "", role: usuario?.role ?? sessao.role, imagem: usuario?.profile_image ?? null }}
-      onSair={sair}
+      groups={groups}
+      user={{ name: user?.name ?? session.name, email: user?.email ?? "", role: user?.role ?? session.role, image: user?.profile_image ?? null }}
+      onSignOut={signOut}
     >
       {children}
     </AdminShell>

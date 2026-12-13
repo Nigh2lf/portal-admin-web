@@ -8,19 +8,19 @@ import { Toolbar } from "@/components/data/toolbar";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { FILTRO_STATUS } from "@/features/comum/helpers";
-import type { PlanoLista } from "@/features/planos/types";
-import { paramsDeBusca, recurso } from "@/lib/api/resources";
-import { pode, requirePermissao } from "@/lib/auth/session";
-import { formatarMoeda, formatarNumero } from "@/lib/utils/format";
+import { STATUS_FILTER } from "@/features/common/helpers";
+import type { PlanListItem } from "@/features/plans/types";
+import { listParamsFrom, resource } from "@/lib/api/resources";
+import { hasPermission, requirePermission } from "@/lib/auth/session";
+import { formatCurrency, formatNumber } from "@/lib/utils/format";
 
 export const metadata = { title: "Planos" };
 
-export default async function PlanosPage({ searchParams }: PageProps<"/planos">) {
-  const sessao = await requirePermissao("plan");
-  const params = paramsDeBusca(await searchParams, ["is_active", "is_recommended", "is_owner_only"], { ordering: "sort_order" });
-  const pagina = await recurso.listar<PlanoLista>("plans", params);
-  const botaoNovo = pode(sessao, "plan", "create") ? (
+export default async function PlansPage({ searchParams }: PageProps<"/planos">) {
+  const session = await requirePermission("plan");
+  const params = listParamsFrom(await searchParams, ["is_active", "is_recommended", "is_owner_only"], { ordering: "sort_order" });
+  const page = await resource.list<PlanListItem>("plans", params);
+  const newButton = hasPermission(session, "plan", "create") ? (
     <Button asChild>
       <Link href="/planos/novo"><Plus data-icon="inline-start" /> Novo plano</Link>
     </Button>
@@ -28,24 +28,24 @@ export default async function PlanosPage({ searchParams }: PageProps<"/planos">)
 
   return (
     <>
-      <PageHeader titulo="Planos" descricao="Planos contratados pelos anunciantes, com limites e recursos." crumbs={[{ label: "Planos" }]} acoes={botaoNovo} />
+      <PageHeader title="Planos" description="Planos contratados pelos anunciantes, com limites e recursos." crumbs={[{ label: "Planos" }]} actions={newButton} />
       <Toolbar
         placeholder="Buscar por nome ou slug…"
-        filtros={[
-          FILTRO_STATUS,
-          { nome: "is_recommended", rotulo: "Recomendado", opcoes: [{ value: "true", label: "Recomendados" }, { value: "false", label: "Não recomendados" }] },
-          { nome: "is_owner_only", rotulo: "Público", opcoes: [{ value: "true", label: "Só proprietários" }, { value: "false", label: "Imobiliárias" }] },
+        filters={[
+          STATUS_FILTER,
+          { name: "is_recommended", label: "Recomendado", options: [{ value: "true", label: "Recomendados" }, { value: "false", label: "Não recomendados" }] },
+          { name: "is_owner_only", label: "Público", options: [{ value: "true", label: "Só proprietários" }, { value: "false", label: "Imobiliárias" }] },
         ]}
       />
       <DataTable
-        linhas={pagina.results}
-        ordenacaoAtual={params.ordering as string}
-        colunas={[
-          { chave: "sort_order", titulo: "#", ordenavel: "sort_order", className: "w-14 text-muted-foreground", render: (p) => p.sort_order },
+        rows={page.results}
+        currentOrdering={params.ordering as string}
+        columns={[
+          { key: "sort_order", title: "#", sortable: "sort_order", className: "w-14 text-muted-foreground", render: (p) => p.sort_order },
           {
-            chave: "name",
-            titulo: "Nome",
-            ordenavel: "name",
+            key: "name",
+            title: "Nome",
+            sortable: "name",
             render: (p) => (
               <span className="flex items-center gap-2">
                 <Link href={`/planos/${p.id}`} className="font-medium hover:underline">{p.name}</Link>
@@ -53,27 +53,27 @@ export default async function PlanosPage({ searchParams }: PageProps<"/planos">)
               </span>
             ),
           },
-          { chave: "slug", titulo: "Slug", render: (p) => <span className="font-mono text-xs text-muted-foreground">{p.slug}</span> },
-          { chave: "monthly_price", titulo: "Mensalidade", ordenavel: "monthly_price", render: (p) => (p.monthly_price === null ? <span className="text-muted-foreground">Sob consulta</span> : formatarMoeda(p.monthly_price)) },
-          { chave: "property_limit", titulo: "Imóveis", className: "text-right", render: (p) => formatarNumero(p.property_limit) },
-          { chave: "photo_limit", titulo: "Fotos", className: "text-right", render: (p) => formatarNumero(p.photo_limit) },
-          { chave: "featured_limit", titulo: "Destaques", className: "text-right", render: (p) => formatarNumero(p.featured_limit) },
-          { chave: "is_active", titulo: "Status", render: (p) => <StatusBadge ativo={p.is_active} /> },
+          { key: "slug", title: "Slug", render: (p) => <span className="font-mono text-xs text-muted-foreground">{p.slug}</span> },
+          { key: "monthly_price", title: "Mensalidade", sortable: "monthly_price", render: (p) => (p.monthly_price === null ? <span className="text-muted-foreground">Sob consulta</span> : formatCurrency(p.monthly_price)) },
+          { key: "property_limit", title: "Imóveis", className: "text-right", render: (p) => formatNumber(p.property_limit) },
+          { key: "photo_limit", title: "Fotos", className: "text-right", render: (p) => formatNumber(p.photo_limit) },
+          { key: "featured_limit", title: "Destaques", className: "text-right", render: (p) => formatNumber(p.featured_limit) },
+          { key: "is_active", title: "Status", render: (p) => <StatusBadge active={p.is_active} /> },
         ]}
-        acoes={(p) => (
+        actions={(p) => (
           <RowActions
             id={p.id}
-            editarHref={`/planos/${p.id}`}
-            recurso="plans"
-            rotulo={`o plano ${p.name}`}
-            revalidar={["/planos"]}
-            podeEditar={pode(sessao, "plan", "update")}
-            podeExcluir={pode(sessao, "plan", "delete")}
+            editHref={`/planos/${p.id}`}
+            resource="plans"
+            label={`o plano ${p.name}`}
+            revalidate={["/planos"]}
+            canEdit={hasPermission(session, "plan", "update")}
+            canDelete={hasPermission(session, "plan", "delete")}
           />
         )}
-        vazio={{ titulo: "Nenhum plano encontrado", descricao: "Cadastre os planos oferecidos aos anunciantes.", acao: botaoNovo }}
+        empty={{ title: "Nenhum plano encontrado", description: "Cadastre os planos oferecidos aos anunciantes.", action: newButton }}
       />
-      <PaginationBar pagina={pagina} />
+      <PaginationBar page={page} />
     </>
   );
 }

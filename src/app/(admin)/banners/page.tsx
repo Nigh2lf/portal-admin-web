@@ -7,17 +7,17 @@ import { StatusBadge } from "@/components/data/status-badge";
 import { Toolbar } from "@/components/data/toolbar";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
-import type { BannerLista } from "@/features/banners/types";
-import { FILTRO_STATUS, opcoesDeLookup } from "@/features/comum/helpers";
-import { urlMidia } from "@/features/comum/midia";
-import { paramsDeBusca, recurso } from "@/lib/api/resources";
-import { pode, requirePermissao } from "@/lib/auth/session";
-import { formatarData } from "@/lib/utils/format";
+import type { BannerListItem } from "@/features/banners/types";
+import { STATUS_FILTER, lookupOptions } from "@/features/common/helpers";
+import { mediaUrl } from "@/features/common/media";
+import { listParamsFrom, resource } from "@/lib/api/resources";
+import { hasPermission, requirePermission } from "@/lib/auth/session";
+import { formatDate } from "@/lib/utils/format";
 
 export const metadata = { title: "Banners do hero" };
 
-function Miniatura({ url }: { url: string | null }) {
-  const src = urlMidia(url);
+function Thumbnail({ url }: { url: string | null }) {
+  const src = mediaUrl(url);
   return (
     <span className="flex h-10 w-20 items-center justify-center overflow-hidden rounded border bg-muted">
       {src ? (
@@ -31,10 +31,10 @@ function Miniatura({ url }: { url: string | null }) {
 }
 
 export default async function BannersPage({ searchParams }: PageProps<"/banners">) {
-  const sessao = await requirePermissao("banner");
-  const params = paramsDeBusca(await searchParams, ["portal", "is_active"], { ordering: "-created_at" });
-  const [pagina, portais] = await Promise.all([recurso.listar<BannerLista>("banners", params), recurso.lookup("portals").catch(() => [])]);
-  const botaoNovo = pode(sessao, "banner", "create") ? (
+  const session = await requirePermission("banner");
+  const params = listParamsFrom(await searchParams, ["portal", "is_active"], { ordering: "-created_at" });
+  const [page, portals] = await Promise.all([resource.list<BannerListItem>("banners", params), resource.lookup("portals").catch(() => [])]);
+  const newButton = hasPermission(session, "banner", "create") ? (
     <Button asChild>
       <Link href="/banners/novo"><Plus data-icon="inline-start" /> Novo banner</Link>
     </Button>
@@ -42,32 +42,32 @@ export default async function BannersPage({ searchParams }: PageProps<"/banners"
 
   return (
     <>
-      <PageHeader titulo="Banners do hero" descricao="Imagens de fundo da home e das páginas internas de cada portal." crumbs={[{ label: "Banners do hero" }]} acoes={botaoNovo} />
-      <Toolbar placeholder="Buscar por portal…" filtros={[{ nome: "portal", rotulo: "Portal", opcoes: opcoesDeLookup(portais) }, FILTRO_STATUS]} />
+      <PageHeader title="Banners do hero" description="Imagens de fundo da home e das páginas internas de cada portal." crumbs={[{ label: "Banners do hero" }]} actions={newButton} />
+      <Toolbar placeholder="Buscar por portal…" filters={[{ name: "portal", label: "Portal", options: lookupOptions(portals) }, STATUS_FILTER]} />
       <DataTable
-        linhas={pagina.results}
-        ordenacaoAtual={params.ordering as string}
-        colunas={[
-          { chave: "home_image_url", titulo: "Home", className: "w-24", render: (b) => <Link href={`/banners/${b.id}`}><Miniatura url={b.home_image_url} /></Link> },
-          { chave: "inner_image_url", titulo: "Internas", className: "w-24", render: (b) => <Miniatura url={b.inner_image_url} /> },
-          { chave: "portal_name", titulo: "Portal", render: (b) => <Link href={`/banners/${b.id}`} className="font-medium hover:underline">{b.portal_name ?? "Todos os portais"}</Link> },
-          { chave: "is_active", titulo: "Status", ordenavel: "is_active", render: (b) => <StatusBadge ativo={b.is_active} /> },
-          { chave: "created_at", titulo: "Criado em", ordenavel: "created_at", render: (b) => formatarData(b.created_at) },
+        rows={page.results}
+        currentOrdering={params.ordering as string}
+        columns={[
+          { key: "home_image_url", title: "Home", className: "w-24", render: (b) => <Link href={`/banners/${b.id}`}><Thumbnail url={b.home_image_url} /></Link> },
+          { key: "inner_image_url", title: "Internas", className: "w-24", render: (b) => <Thumbnail url={b.inner_image_url} /> },
+          { key: "portal_name", title: "Portal", render: (b) => <Link href={`/banners/${b.id}`} className="font-medium hover:underline">{b.portal_name ?? "Todos os portais"}</Link> },
+          { key: "is_active", title: "Status", sortable: "is_active", render: (b) => <StatusBadge active={b.is_active} /> },
+          { key: "created_at", title: "Criado em", sortable: "created_at", render: (b) => formatDate(b.created_at) },
         ]}
-        acoes={(b) => (
+        actions={(b) => (
           <RowActions
             id={b.id}
-            editarHref={`/banners/${b.id}`}
-            recurso="banners"
-            rotulo={`o banner de ${b.portal_name ?? "todos os portais"}`}
-            revalidar={["/banners"]}
-            podeEditar={pode(sessao, "banner", "update")}
-            podeExcluir={pode(sessao, "banner", "delete")}
+            editHref={`/banners/${b.id}`}
+            resource="banners"
+            label={`o banner de ${b.portal_name ?? "todos os portais"}`}
+            revalidate={["/banners"]}
+            canEdit={hasPermission(session, "banner", "update")}
+            canDelete={hasPermission(session, "banner", "delete")}
           />
         )}
-        vazio={{ titulo: "Nenhum banner encontrado", descricao: "Cadastre as imagens de fundo do hero.", acao: botaoNovo }}
+        empty={{ title: "Nenhum banner encontrado", description: "Cadastre as imagens de fundo do hero.", action: newButton }}
       />
-      <PaginationBar pagina={pagina} />
+      <PaginationBar page={page} />
     </>
   );
 }

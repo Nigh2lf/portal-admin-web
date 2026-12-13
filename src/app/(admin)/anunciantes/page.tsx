@@ -8,33 +8,33 @@ import { Toolbar } from "@/components/data/toolbar";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ROTULO_TIPO, TIPOS_ANUNCIANTE, type AnuncianteLista } from "@/features/anunciantes/types";
-import { paramsDeBusca, recurso } from "@/lib/api/resources";
+import { TYPE_LABEL, ADVERTISER_TYPES, type AdvertiserListItem } from "@/features/advertisers/types";
+import { listParamsFrom, resource } from "@/lib/api/resources";
 import type { LookupOption } from "@/lib/api/types";
-import { pode, requirePermissao } from "@/lib/auth/session";
-import { formatarData } from "@/lib/utils/format";
+import { hasPermission, requirePermission } from "@/lib/auth/session";
+import { formatDate } from "@/lib/utils/format";
 
 export const metadata = { title: "Anunciantes" };
 
-const FILTROS = ["portal", "plan", "type", "is_published"];
+const FILTERS = ["portal", "plan", "type", "is_published"];
 
-export default async function AnunciantesPage({ searchParams }: PageProps<"/anunciantes">) {
-  const sessao = await requirePermissao("advertiser");
-  const params = paramsDeBusca(await searchParams, FILTROS, { ordering: "name" });
-  const [pagina, portais, planos] = await Promise.all([
-    recurso.listar<AnuncianteLista>("advertisers", params),
-    recurso.lookup("portals").catch(() => [] as LookupOption[]),
-    recurso.lookup("plans").catch(() => [] as LookupOption[]),
+export default async function AdvertisersPage({ searchParams }: PageProps<"/anunciantes">) {
+  const session = await requirePermission("advertiser");
+  const params = listParamsFrom(await searchParams, FILTERS, { ordering: "name" });
+  const [page, portals, plans] = await Promise.all([
+    resource.list<AdvertiserListItem>("advertisers", params),
+    resource.lookup("portals").catch(() => [] as LookupOption[]),
+    resource.lookup("plans").catch(() => [] as LookupOption[]),
   ]);
 
   return (
     <>
       <PageHeader
-        titulo="Anunciantes"
-        descricao="Proprietários, corretores e imobiliárias que publicam imóveis nos portais."
+        title="Anunciantes"
+        description="Proprietários, corretores e imobiliárias que publicam imóveis nos portais."
         crumbs={[{ label: "Anunciantes" }]}
-        acoes={
-          pode(sessao, "advertiser", "create") && (
+        actions={
+          hasPermission(session, "advertiser", "create") && (
             <Button asChild>
               <Link href="/anunciantes/novo"><Plus data-icon="inline-start" /> Novo anunciante</Link>
             </Button>
@@ -43,40 +43,40 @@ export default async function AnunciantesPage({ searchParams }: PageProps<"/anun
       />
       <Toolbar
         placeholder="Buscar por nome, e-mail, documento…"
-        filtros={[
-          { nome: "portal", rotulo: "Portal", opcoes: portais.map((p) => ({ value: p.key, label: p.value })) },
-          { nome: "plan", rotulo: "Plano", opcoes: planos.map((p) => ({ value: p.key, label: p.value })) },
-          { nome: "type", rotulo: "Tipo", opcoes: TIPOS_ANUNCIANTE.map((t) => ({ value: t.value, label: t.label })) },
-          { nome: "is_published", rotulo: "Publicação", opcoes: [{ value: "true", label: "Publicado" }, { value: "false", label: "Não publicado" }] },
+        filters={[
+          { name: "portal", label: "Portal", options: portals.map((p) => ({ value: p.key, label: p.value })) },
+          { name: "plan", label: "Plano", options: plans.map((p) => ({ value: p.key, label: p.value })) },
+          { name: "type", label: "Tipo", options: ADVERTISER_TYPES.map((t) => ({ value: t.value, label: t.label })) },
+          { name: "is_published", label: "Publicação", options: [{ value: "true", label: "Publicado" }, { value: "false", label: "Não publicado" }] },
         ]}
       />
       <DataTable
-        linhas={pagina.results}
-        ordenacaoAtual={params.ordering as string}
-        colunas={[
-          { chave: "name", titulo: "Nome", ordenavel: "name", render: (a) => <Link href={`/anunciantes/${a.id}`} className="font-medium hover:underline">{a.name}</Link> },
-          { chave: "type", titulo: "Tipo", ordenavel: "type", render: (a) => <Badge variant={a.type === "AGENCY" ? "default" : "secondary"}>{ROTULO_TIPO[a.type] ?? a.type}</Badge> },
-          { chave: "email", titulo: "E-mail", ordenavel: "email" },
-          { chave: "plan_name", titulo: "Plano" },
-          { chave: "portal_name", titulo: "Portal" },
-          { chave: "is_published", titulo: "Publicação", ordenavel: "is_published", render: (a) => <StatusBadge ativo={a.is_published} rotulos={["Publicado", "Não publicado"]} /> },
-          { chave: "properties_count", titulo: "Imóveis", className: "text-right", render: (a) => (a.properties_count ?? "—") },
-          { chave: "created_at", titulo: "Criado em", ordenavel: "created_at", render: (a) => formatarData(a.created_at) },
+        rows={page.results}
+        currentOrdering={params.ordering as string}
+        columns={[
+          { key: "name", title: "Nome", sortable: "name", render: (a) => <Link href={`/anunciantes/${a.id}`} className="font-medium hover:underline">{a.name}</Link> },
+          { key: "type", title: "Tipo", sortable: "type", render: (a) => <Badge variant={a.type === "AGENCY" ? "default" : "secondary"}>{TYPE_LABEL[a.type] ?? a.type}</Badge> },
+          { key: "email", title: "E-mail", sortable: "email" },
+          { key: "plan_name", title: "Plano" },
+          { key: "portal_name", title: "Portal" },
+          { key: "is_published", title: "Publicação", sortable: "is_published", render: (a) => <StatusBadge active={a.is_published} labels={["Publicado", "Não publicado"]} /> },
+          { key: "properties_count", title: "Imóveis", className: "text-right", render: (a) => (a.properties_count ?? "—") },
+          { key: "created_at", title: "Criado em", sortable: "created_at", render: (a) => formatDate(a.created_at) },
         ]}
-        acoes={(a) => (
+        actions={(a) => (
           <RowActions
             id={a.id}
-            editarHref={`/anunciantes/${a.id}`}
-            recurso="advertisers"
-            rotulo={`o anunciante ${a.name}`}
-            revalidar={["/anunciantes"]}
-            podeEditar={pode(sessao, "advertiser", "update")}
-            podeExcluir={pode(sessao, "advertiser", "delete")}
+            editHref={`/anunciantes/${a.id}`}
+            resource="advertisers"
+            label={`o anunciante ${a.name}`}
+            revalidate={["/anunciantes"]}
+            canEdit={hasPermission(session, "advertiser", "update")}
+            canDelete={hasPermission(session, "advertiser", "delete")}
           />
         )}
-        vazio={{ titulo: "Nenhum anunciante encontrado", descricao: "Cadastre o primeiro anunciante ou ajuste os filtros." }}
+        empty={{ title: "Nenhum anunciante encontrado", description: "Cadastre o primeiro anunciante ou ajuste os filtros." }}
       />
-      <PaginationBar pagina={pagina} />
+      <PaginationBar page={page} />
     </>
   );
 }

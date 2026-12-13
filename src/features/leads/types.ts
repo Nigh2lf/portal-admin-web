@@ -1,7 +1,7 @@
 /** Tipos dos leads somente leitura (`GET`/`DELETE`), conforme docs dos módulos da API. */
 
 /** Origem do envio, resultado do reCAPTCHA e exclusão lógica: comuns ao detalhe dos quatro tipos de lead. */
-export interface AuditoriaLead {
+export interface LeadAudit {
   ip_address: string | null;
   referer: string;
   is_mobile: boolean;
@@ -11,7 +11,7 @@ export interface AuditoriaLead {
   deleted_by_email: string | null;
 }
 
-export interface MensagemLista {
+export interface InquiryListItem {
   id: string;
   name: string;
   email: string;
@@ -26,7 +26,7 @@ export interface MensagemLista {
   created_at: string;
 }
 
-export interface MensagemDetalhe extends MensagemLista, AuditoriaLead {
+export interface InquiryDetail extends InquiryListItem, LeadAudit {
   message: string;
   contact_preferences: string[];
   property_title: string | null;
@@ -34,7 +34,7 @@ export interface MensagemDetalhe extends MensagemLista, AuditoriaLead {
   updated_at: string;
 }
 
-export interface ContatoLista {
+export interface ContactMessageListItem {
   id: string;
   name: string;
   email: string;
@@ -45,21 +45,21 @@ export interface ContatoLista {
   created_at: string;
 }
 
-export interface ContatoDetalhe extends ContatoLista, AuditoriaLead {
+export interface ContactMessageDetail extends ContactMessageListItem, LeadAudit {
   message: string;
   legacy_id: number | null;
   updated_at: string;
 }
 
-export type Finalidade = "SALE" | "RENT" | "SEASONAL";
-export type Financiamento = "FINANCING" | "CASH" | "FGTS" | "EXCHANGE" | "";
+export type Purpose = "SALE" | "RENT" | "SEASONAL";
+export type Financing = "FINANCING" | "CASH" | "FGTS" | "EXCHANGE" | "";
 
-export interface EncomendaLista {
+export interface PropertyRequestListItem {
   id: string;
   name: string;
   email: string;
   phone: string;
-  purpose: Finalidade;
+  purpose: Purpose;
   portal: string;
   portal_name: string;
   advertiser: string | null;
@@ -76,15 +76,15 @@ export interface EncomendaLista {
   created_at: string;
 }
 
-export interface EncomendaDetalhe extends EncomendaLista, AuditoriaLead {
-  funding: Financiamento;
+export interface PropertyRequestDetail extends PropertyRequestListItem, LeadAudit {
+  funding: Financing;
   message: string;
   is_in_condominium: boolean | null;
   legacy_id: number | null;
   updated_at: string;
 }
 
-export interface LeadAnuncianteLista {
+export interface AdvertiserLeadListItem {
   id: string;
   name: string;
   email: string;
@@ -95,28 +95,28 @@ export interface LeadAnuncianteLista {
   created_at: string;
 }
 
-export interface LeadAnuncianteDetalhe extends LeadAnuncianteLista, AuditoriaLead {
+export interface AdvertiserLeadDetail extends AdvertiserLeadListItem, LeadAudit {
   message: string;
   legacy_id: number | null;
   updated_at: string;
 }
 
-export const FINALIDADES: Record<Finalidade, string> = { SALE: "Venda", RENT: "Locação", SEASONAL: "Temporada" };
+export const PURPOSES: Record<Purpose, string> = { SALE: "Venda", RENT: "Locação", SEASONAL: "Temporada" };
 
-export const FINANCIAMENTOS: Record<Exclude<Financiamento, "">, string> = {
+export const FINANCINGS: Record<Exclude<Financing, "">, string> = {
   FINANCING: "Financiamento",
   CASH: "À vista",
   FGTS: "FGTS",
   EXCHANGE: "Permuta",
 };
 
-export type FormularioPublico = "inquiry" | "contact" | "property_request" | "advertiser_lead";
-export type MotivoBarrado = "BLOCKED_SENDER" | "RECAPTCHA_MISSING" | "RECAPTCHA_FAILED";
+export type PublicForm = "inquiry" | "contact" | "property_request" | "advertiser_lead";
+export type RejectionReason = "BLOCKED_SENDER" | "RECAPTCHA_MISSING" | "RECAPTCHA_FAILED";
 
-export interface TentativaBarradaLista {
+export interface RejectedSubmissionListItem {
   id: string;
-  form: FormularioPublico;
-  reason: MotivoBarrado;
+  form: PublicForm;
+  reason: RejectionReason;
   name: string;
   email: string;
   phone: string;
@@ -127,7 +127,7 @@ export interface TentativaBarradaLista {
   created_at: string;
 }
 
-export interface TentativaBarradaDetalhe extends TentativaBarradaLista {
+export interface RejectedSubmissionDetail extends RejectedSubmissionListItem {
   message: string;
   property_reference_code: string;
   referer: string;
@@ -136,7 +136,7 @@ export interface TentativaBarradaDetalhe extends TentativaBarradaLista {
   detail: string;
 }
 
-export interface CliqueContato {
+export interface ContactClick {
   id: string;
   channel: "PHONE" | "WHATSAPP";
   property: string | null;
@@ -150,29 +150,29 @@ export interface CliqueContato {
   created_at: string;
 }
 
-export const FORMULARIOS: Record<FormularioPublico, string> = {
+export const FORMS: Record<PublicForm, string> = {
   inquiry: "Fale com o anunciante",
   contact: "Fale conosco",
   property_request: "Encomenda",
   advertiser_lead: "Quero anunciar",
 };
 
-export const MOTIVOS_BARRADO: Record<MotivoBarrado, string> = {
+export const REJECTION_REASONS: Record<RejectionReason, string> = {
   BLOCKED_SENDER: "Remetente bloqueado",
   RECAPTCHA_MISSING: "Sem token do reCAPTCHA",
   RECAPTCHA_FAILED: "reCAPTCHA reprovado",
 };
 
-export const CANAIS_CONTATO: Record<string, string> = { PHONE: "Telefone", WHATSAPP: "WhatsApp", EMAIL: "E-mail" };
+export const CONTACT_CHANNELS: Record<string, string> = { PHONE: "Telefone", WHATSAPP: "WhatsApp", EMAIL: "E-mail" };
 
-export function rotuloFinalidade(p: string) {
-  return FINALIDADES[p as Finalidade] ?? p;
+export function purposeLabel(p: string) {
+  return PURPOSES[p as Purpose] ?? p;
 }
 
-export function rotuloFinanciamento(f: string) {
-  return f ? (FINANCIAMENTOS[f as Exclude<Financiamento, "">] ?? f) : "—";
+export function financingLabel(f: string) {
+  return f ? (FINANCINGS[f as Exclude<Financing, "">] ?? f) : "—";
 }
 
-export function rotuloCanal(c: string) {
-  return CANAIS_CONTATO[c] ?? c;
+export function channelLabel(c: string) {
+  return CONTACT_CHANNELS[c] ?? c;
 }

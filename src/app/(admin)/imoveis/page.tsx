@@ -9,55 +9,55 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
-import { STATUS_IMOVEL, type ImovelLista } from "@/features/imoveis/types";
-import { paramsDeBusca, recurso } from "@/lib/api/resources";
+import { PROPERTY_STATUS, type PropertyListItem } from "@/features/properties/types";
+import { listParamsFrom, resource } from "@/lib/api/resources";
 import type { LookupOption } from "@/lib/api/types";
-import { pode, requirePermissao } from "@/lib/auth/session";
-import { formatarData, formatarMoeda } from "@/lib/utils/format";
+import { hasPermission, requirePermission } from "@/lib/auth/session";
+import { formatDate, formatCurrency } from "@/lib/utils/format";
 
 export const metadata = { title: "Imóveis" };
 
-const FILTROS = ["advertiser", "property_type", "city", "status", "is_active", "ad_type"];
+const FILTERS = ["advertiser", "property_type", "city", "status", "is_active", "ad_type"];
 
-function Precos({ i }: { i: ImovelLista }) {
-  const itens = [
-    { rotulo: "Venda", valor: i.sale_price },
-    { rotulo: "Aluguel", valor: i.rent_price },
-    { rotulo: "Temporada", valor: i.seasonal_rent_price },
-  ].filter((p) => p.valor !== null && p.valor !== "");
-  if (!itens.length) return <span className="text-muted-foreground">—</span>;
+function Prices({ i }: { i: PropertyListItem }) {
+  const items = [
+    { label: "Venda", value: i.sale_price },
+    { label: "Aluguel", value: i.rent_price },
+    { label: "Temporada", value: i.seasonal_rent_price },
+  ].filter((p) => p.value !== null && p.value !== "");
+  if (!items.length) return <span className="text-muted-foreground">—</span>;
   return (
     <div className="flex flex-col gap-0.5 text-sm">
-      {itens.map((p) => (
-        <span key={p.rotulo}>
-          <span className="text-xs text-muted-foreground">{p.rotulo}: </span>
-          <span className="font-medium tabular-nums">{formatarMoeda(p.valor)}</span>
+      {items.map((p) => (
+        <span key={p.label}>
+          <span className="text-xs text-muted-foreground">{p.label}: </span>
+          <span className="font-medium tabular-nums">{formatCurrency(p.value)}</span>
         </span>
       ))}
     </div>
   );
 }
 
-export default async function ImoveisPage({ searchParams }: PageProps<"/imoveis">) {
-  const sessao = await requirePermissao("property");
-  const params = paramsDeBusca(await searchParams, FILTROS, { ordering: "-updated_at" });
-  const [pagina, anunciantes, tipos, cidades] = await Promise.all([
-    recurso.listar<ImovelLista>("properties", params),
-    recurso.lookup("advertisers").catch(() => [] as LookupOption[]),
-    recurso.lookup("property-types").catch(() => [] as LookupOption[]),
-    recurso.lookup("cities").catch(() => [] as LookupOption[]),
+export default async function PropertiesPage({ searchParams }: PageProps<"/imoveis">) {
+  const session = await requirePermission("property");
+  const params = listParamsFrom(await searchParams, FILTERS, { ordering: "-updated_at" });
+  const [page, advertisers, types, cities] = await Promise.all([
+    resource.list<PropertyListItem>("properties", params),
+    resource.lookup("advertisers").catch(() => [] as LookupOption[]),
+    resource.lookup("property-types").catch(() => [] as LookupOption[]),
+    resource.lookup("cities").catch(() => [] as LookupOption[]),
   ]);
-  const opcoes = (l: LookupOption[]) => l.map((o) => ({ value: o.key, label: o.value }));
-  const podeEditar = pode(sessao, "property", "update");
+  const options = (l: LookupOption[]) => l.map((o) => ({ value: o.key, label: o.value }));
+  const canEdit = hasPermission(session, "property", "update");
 
   return (
     <>
       <PageHeader
-        titulo="Imóveis"
-        descricao="Anúncios publicados pelos anunciantes nos portais."
+        title="Imóveis"
+        description="Anúncios publicados pelos anunciantes nos portais."
         crumbs={[{ label: "Imóveis" }]}
-        acoes={
-          pode(sessao, "property", "create") && (
+        actions={
+          hasPermission(session, "property", "create") && (
             <Button asChild>
               <Link href="/imoveis/novo"><Plus data-icon="inline-start" /> Novo imóvel</Link>
             </Button>
@@ -66,22 +66,22 @@ export default async function ImoveisPage({ searchParams }: PageProps<"/imoveis"
       />
       <Toolbar
         placeholder="Buscar por referência, título ou descrição…"
-        filtros={[
-          { nome: "advertiser", rotulo: "Anunciante", opcoes: opcoes(anunciantes) },
-          { nome: "property_type", rotulo: "Tipo", opcoes: opcoes(tipos) },
-          { nome: "city", rotulo: "Cidade", opcoes: opcoes(cidades) },
-          { nome: "status", rotulo: "Status", opcoes: STATUS_IMOVEL.map((s) => ({ value: s.value, label: s.label })) },
-          { nome: "is_active", rotulo: "Ativo", opcoes: [{ value: "true", label: "Ativos" }, { value: "false", label: "Inativos" }] },
-          { nome: "ad_type", rotulo: "Tipo do anúncio", opcoes: [{ value: "NORMAL", label: "Normal" }, { value: "FEATURED", label: "Destaque" }, { value: "SUPER_FEATURED", label: "Superdestaque" }] },
+        filters={[
+          { name: "advertiser", label: "Anunciante", options: options(advertisers) },
+          { name: "property_type", label: "Tipo", options: options(types) },
+          { name: "city", label: "Cidade", options: options(cities) },
+          { name: "status", label: "Status", options: PROPERTY_STATUS.map((s) => ({ value: s.value, label: s.label })) },
+          { name: "is_active", label: "Ativo", options: [{ value: "true", label: "Ativos" }, { value: "false", label: "Inativos" }] },
+          { name: "ad_type", label: "Tipo do anúncio", options: [{ value: "NORMAL", label: "Normal" }, { value: "FEATURED", label: "Destaque" }, { value: "SUPER_FEATURED", label: "Superdestaque" }] },
         ]}
       />
       <DataTable
-        linhas={pagina.results}
-        ordenacaoAtual={params.ordering as string}
-        colunas={[
+        rows={page.results}
+        currentOrdering={params.ordering as string}
+        columns={[
           {
-            chave: "cover_photo_url",
-            titulo: "",
+            key: "cover_photo_url",
+            title: "",
             className: "w-16",
             render: (i) => (
               <div className="flex size-12 items-center justify-center overflow-hidden rounded-md border bg-muted">
@@ -94,11 +94,11 @@ export default async function ImoveisPage({ searchParams }: PageProps<"/imoveis"
               </div>
             ),
           },
-          { chave: "reference_code", titulo: "Ref.", ordenavel: "reference_code", render: (i) => <span className="font-mono text-xs">{i.reference_code}</span> },
+          { key: "reference_code", title: "Ref.", sortable: "reference_code", render: (i) => <span className="font-mono text-xs">{i.reference_code}</span> },
           {
-            chave: "title",
-            titulo: "Título",
-            ordenavel: "title",
+            key: "title",
+            title: "Título",
+            sortable: "title",
             render: (i) => (
               <div className="max-w-xs">
                 <Link href={`/imoveis/${i.id}`} className="font-medium hover:underline">{i.title || "(sem título)"}</Link>
@@ -106,10 +106,10 @@ export default async function ImoveisPage({ searchParams }: PageProps<"/imoveis"
               </div>
             ),
           },
-          { chave: "property_type_name", titulo: "Tipo" },
+          { key: "property_type_name", title: "Tipo" },
           {
-            chave: "city_name",
-            titulo: "Localização",
+            key: "city_name",
+            title: "Localização",
             render: (i) => (
               <span>
                 {i.city_name}
@@ -117,33 +117,33 @@ export default async function ImoveisPage({ searchParams }: PageProps<"/imoveis"
               </span>
             ),
           },
-          { chave: "precos", titulo: "Valores", ordenavel: "sale_price", render: (i) => <Precos i={i} /> },
+          { key: "precos", title: "Valores", sortable: "sale_price", render: (i) => <Prices i={i} /> },
           {
-            chave: "status",
-            titulo: "Status",
-            ordenavel: "status",
+            key: "status",
+            title: "Status",
+            sortable: "status",
             render: (i) => (
               <div className="flex flex-wrap gap-1">
                 <Badge variant={i.status === "PUBLISHED" ? "default" : "secondary"}>{i.status === "PUBLISHED" ? "Publicado" : "Rascunho"}</Badge>
-                <StatusBadge ativo={i.is_active} />
+                <StatusBadge active={i.is_active} />
                 {i.ad_type === "SUPER_FEATURED" && <Badge className="gap-1"><Star className="size-3" /> Superdestaque</Badge>}
                 {i.ad_type === "FEATURED" && <Badge variant="outline" className="gap-1 border-warning/40 text-warning"><Star className="size-3" /> Destaque</Badge>}
               </div>
             ),
           },
-          { chave: "updated_at", titulo: "Atualizado", ordenavel: "updated_at", render: (i) => formatarData(i.updated_at, true) },
+          { key: "updated_at", title: "Atualizado", sortable: "updated_at", render: (i) => formatDate(i.updated_at, true) },
         ]}
-        acoes={(i) => (
+        actions={(i) => (
           <RowActions
             id={i.id}
-            editarHref={`/imoveis/${i.id}`}
-            recurso="properties"
-            rotulo={`o imóvel ${i.reference_code}`}
-            revalidar={["/imoveis"]}
-            podeEditar={podeEditar}
-            podeExcluir={pode(sessao, "property", "delete")}
+            editHref={`/imoveis/${i.id}`}
+            resource="properties"
+            label={`o imóvel ${i.reference_code}`}
+            revalidate={["/imoveis"]}
+            canEdit={canEdit}
+            canDelete={hasPermission(session, "property", "delete")}
             extras={
-              podeEditar && (
+              canEdit && (
                 <DropdownMenuItem asChild>
                   <Link href={`/imoveis/${i.id}/fotos`}><Images /> Fotos</Link>
                 </DropdownMenuItem>
@@ -151,9 +151,9 @@ export default async function ImoveisPage({ searchParams }: PageProps<"/imoveis"
             }
           />
         )}
-        vazio={{ titulo: "Nenhum imóvel encontrado", descricao: "Cadastre o primeiro imóvel ou ajuste os filtros." }}
+        empty={{ title: "Nenhum imóvel encontrado", description: "Cadastre o primeiro imóvel ou ajuste os filtros." }}
       />
-      <PaginationBar pagina={pagina} />
+      <PaginationBar page={page} />
     </>
   );
 }

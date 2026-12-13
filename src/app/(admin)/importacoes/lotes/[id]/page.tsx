@@ -2,24 +2,24 @@ import { notFound } from "next/navigation";
 import { PaginationBar } from "@/components/data/pagination-bar";
 import { Toolbar } from "@/components/data/toolbar";
 import { PageHeader } from "@/components/layout/page-header";
-import { ListaDetalhe, SecaoDetalhe } from "@/features/compartilhado/detalhe";
-import { AtualizarEnquantoRoda } from "@/features/importacoes/atualizar-enquanto-roda";
-import { BatchProgress } from "@/features/importacoes/batch-progress";
-import { formatDuration } from "@/features/importacoes/format";
-import { RunsTable } from "@/features/importacoes/runs-table";
-import { StatCard } from "@/features/importacoes/stat-card";
-import { BatchStatusBadge } from "@/features/importacoes/status-badges";
+import { DetailList, DetailSection } from "@/features/shared/detail";
+import { RefreshWhileRunning } from "@/features/imports/refresh-while-running";
+import { BatchProgress } from "@/features/imports/batch-progress";
+import { formatDuration } from "@/features/imports/format";
+import { RunsTable } from "@/features/imports/runs-table";
+import { StatCard } from "@/features/imports/stat-card";
+import { BatchStatusBadge } from "@/features/imports/status-badges";
 import {
   ACTIVE_BATCH_STATUSES,
   BATCH_ORIGIN_LABEL,
   RUN_STATUS_LABEL,
   type ImportBatchDetail,
-  type ImportacaoLista,
-} from "@/features/importacoes/types";
+  type ImportListItem,
+} from "@/features/imports/types";
 import { ApiError, apiFetch } from "@/lib/api/client";
-import { paramsDeBusca, recurso } from "@/lib/api/resources";
-import { pode, requirePermissao } from "@/lib/auth/session";
-import { formatarData, formatarNumero } from "@/lib/utils/format";
+import { listParamsFrom, resource } from "@/lib/api/resources";
+import { hasPermission, requirePermission } from "@/lib/auth/session";
+import { formatDate, formatNumber } from "@/lib/utils/format";
 
 export const metadata = { title: "Importação XML em lote" };
 
@@ -29,7 +29,7 @@ export default async function ImportBatchPage({
   params,
   searchParams,
 }: PageProps<"/importacoes/lotes/[id]">) {
-  const session = await requirePermissao("xml_import_run");
+  const session = await requirePermission("xml_import_run");
   const { id } = await params;
   const batch = await apiFetch<ImportBatchDetail>(
     `/xml-import-runs/batches/${encodeURIComponent(id)}/`,
@@ -40,35 +40,35 @@ export default async function ImportBatchPage({
   if (!batch) notFound();
 
   const runParams = {
-    ...paramsDeBusca(await searchParams, ["status"], {
+    ...listParamsFrom(await searchParams, ["status"], {
       ordering: "advertiser__name",
     }),
     batch: batch.id,
     page_size: RUNS_PAGE_SIZE,
   };
-  const runs = await recurso.listar<ImportacaoLista>(
+  const runs = await resource.list<ImportListItem>(
     "xml-import-runs",
     runParams,
   );
   const active = ACTIVE_BATCH_STATUSES.includes(batch.status);
-  const canImport = pode(session, "xml_import_run", "create");
+  const canImport = hasPermission(session, "xml_import_run", "create");
   const startedAt = batch.started_at ?? batch.created_at;
   const scope =
     batch.scope === "ALL"
       ? "Todos os anunciantes com XML ativo"
-      : `${formatarNumero(batch.total_advertisers)} anunciante(s) escolhido(s)`;
+      : `${formatNumber(batch.total_advertisers)} anunciante(s) escolhido(s)`;
 
   return (
     <>
       <PageHeader
-        titulo={`Importação de ${formatarData(startedAt, true)}`}
-        descricao={`${BATCH_ORIGIN_LABEL[batch.origin]}${batch.created_by_name ? ` por ${batch.created_by_name}` : ""} · ${scope}`}
+        title={`Importação de ${formatDate(startedAt, true)}`}
+        description={`${BATCH_ORIGIN_LABEL[batch.origin]}${batch.created_by_name ? ` por ${batch.created_by_name}` : ""} · ${scope}`}
         crumbs={[
           { label: "Importações XML", href: "/importacoes" },
-          { label: formatarData(startedAt, true) },
+          { label: formatDate(startedAt, true) },
         ]}
       />
-      <AtualizarEnquantoRoda ativo={active} />
+      <RefreshWhileRunning active={active} />
       <div className="flex flex-col gap-6">
         {active ? (
           <BatchProgress
@@ -77,30 +77,30 @@ export default async function ImportBatchPage({
             showDetailsLink={false}
           />
         ) : (
-          <SecaoDetalhe titulo="Resumo">
-            <ListaDetalhe
-              itens={[
+          <DetailSection title="Resumo">
+            <DetailList
+              items={[
                 {
-                  rotulo: "Status",
-                  valor: <BatchStatusBadge status={batch.status} />,
+                  label: "Status",
+                  value: <BatchStatusBadge status={batch.status} />,
                 },
-                { rotulo: "Origem", valor: BATCH_ORIGIN_LABEL[batch.origin] },
-                { rotulo: "Anunciantes", valor: scope },
-                { rotulo: "Solicitado por", valor: batch.created_by_name },
-                { rotulo: "Início", valor: formatarData(startedAt, true) },
+                { label: "Origem", value: BATCH_ORIGIN_LABEL[batch.origin] },
+                { label: "Anunciantes", value: scope },
+                { label: "Solicitado por", value: batch.created_by_name },
+                { label: "Início", value: formatDate(startedAt, true) },
                 {
-                  rotulo: "Término",
-                  valor: formatarData(batch.finished_at, true),
+                  label: "Término",
+                  value: formatDate(batch.finished_at, true),
                 },
                 {
-                  rotulo: "Duração",
-                  valor: formatDuration(batch.started_at, batch.finished_at),
+                  label: "Duração",
+                  value: formatDuration(batch.started_at, batch.finished_at),
                 },
                 ...(batch.deadline_at
                   ? [
                       {
-                        rotulo: "Limite da janela",
-                        valor: formatarData(batch.deadline_at, true),
+                        label: "Limite da janela",
+                        value: formatDate(batch.deadline_at, true),
                       },
                     ]
                   : []),
@@ -145,7 +145,7 @@ export default async function ImportBatchPage({
                 </pre>
               </details>
             )}
-          </SecaoDetalhe>
+          </DetailSection>
         )}
 
         <section className="flex flex-col">
@@ -158,11 +158,11 @@ export default async function ImportBatchPage({
           </header>
           <Toolbar
             placeholder="Buscar anunciante…"
-            filtros={[
+            filters={[
               {
-                nome: "status",
-                rotulo: "Status",
-                opcoes: Object.entries(RUN_STATUS_LABEL).map(
+                name: "status",
+                label: "Status",
+                options: Object.entries(RUN_STATUS_LABEL).map(
                   ([value, label]) => ({ value, label }),
                 ),
               },
@@ -171,18 +171,18 @@ export default async function ImportBatchPage({
           <RunsTable
             runs={runs.results}
             ordering={runParams.ordering as string}
-            canDelete={pode(session, "xml_import_run", "delete")}
+            canDelete={hasPermission(session, "xml_import_run", "delete")}
             revalidatePath={`/importacoes/lotes/${batch.id}`}
             empty={{
-              titulo: active
+              title: active
                 ? "Nenhum anunciante processado ainda"
                 : "Nenhum anunciante encontrado",
-              descricao: active
+              description: active
                 ? "Os anunciantes aparecem aqui conforme o lote avança."
                 : "Ajuste a busca ou o filtro de status.",
             }}
           />
-          <PaginationBar pagina={runs} />
+          <PaginationBar page={runs} />
         </section>
       </div>
     </>

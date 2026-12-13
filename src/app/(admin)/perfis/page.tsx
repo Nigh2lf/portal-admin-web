@@ -7,43 +7,43 @@ import { StatusBadge } from "@/components/data/status-badge";
 import { Toolbar } from "@/components/data/toolbar";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
-import type { PerfilLista } from "@/features/perfis/types";
-import { paramsDeBusca, recurso } from "@/lib/api/resources";
-import { pode, requirePermissao } from "@/lib/auth/session";
-import { formatarData } from "@/lib/utils/format";
+import type { ProfileListItem } from "@/features/profiles/types";
+import { listParamsFrom, resource } from "@/lib/api/resources";
+import { hasPermission, requirePermission } from "@/lib/auth/session";
+import { formatDate } from "@/lib/utils/format";
 
 export const metadata = { title: "Perfis de acesso" };
 
-export default async function PerfisPage({ searchParams }: PageProps<"/perfis">) {
-  const sessao = await requirePermissao("profile");
-  const params = paramsDeBusca(await searchParams, [], { ordering: "name" });
-  const pagina = await recurso.listar<PerfilLista>("profiles", params);
+export default async function ProfilesPage({ searchParams }: PageProps<"/perfis">) {
+  const session = await requirePermission("profile");
+  const params = listParamsFrom(await searchParams, [], { ordering: "name" });
+  const page = await resource.list<ProfileListItem>("profiles", params);
 
   return (
     <>
       <PageHeader
-        titulo="Perfis de acesso"
-        descricao="Cada perfil agrupa permissões de ver, criar, editar e excluir por tela."
+        title="Perfis de acesso"
+        description="Cada perfil agrupa permissões de ver, criar, editar e excluir por tela."
         crumbs={[{ label: "Perfis de acesso" }]}
-        acoes={pode(sessao, "profile", "create") && (
+        actions={hasPermission(session, "profile", "create") && (
           <Button asChild><Link href="/perfis/novo"><Plus data-icon="inline-start" /> Novo perfil</Link></Button>
         )}
       />
       <Toolbar placeholder="Buscar perfil…" />
       <DataTable
-        linhas={pagina.results}
-        ordenacaoAtual={params.ordering as string}
-        colunas={[
-          { chave: "name", titulo: "Nome", ordenavel: "name", render: (p) => <Link href={`/perfis/${p.id}`} className="font-medium hover:underline">{p.name}</Link> },
-          { chave: "is_active", titulo: "Status", render: (p) => <StatusBadge ativo={p.is_active} /> },
-          { chave: "created_at", titulo: "Criado em", ordenavel: "created_at", render: (p) => formatarData(p.created_at) },
+        rows={page.results}
+        currentOrdering={params.ordering as string}
+        columns={[
+          { key: "name", title: "Nome", sortable: "name", render: (p) => <Link href={`/perfis/${p.id}`} className="font-medium hover:underline">{p.name}</Link> },
+          { key: "is_active", title: "Status", render: (p) => <StatusBadge active={p.is_active} /> },
+          { key: "created_at", title: "Criado em", sortable: "created_at", render: (p) => formatDate(p.created_at) },
         ]}
-        acoes={(p) => (
-          <RowActions id={p.id} editarHref={`/perfis/${p.id}`} recurso="profiles" rotulo={`o perfil ${p.name}`} revalidar={["/perfis"]} podeEditar={pode(sessao, "profile", "update")} podeExcluir={pode(sessao, "profile", "delete")} />
+        actions={(p) => (
+          <RowActions id={p.id} editHref={`/perfis/${p.id}`} resource="profiles" label={`o perfil ${p.name}`} revalidate={["/perfis"]} canEdit={hasPermission(session, "profile", "update")} canDelete={hasPermission(session, "profile", "delete")} />
         )}
-        vazio={{ titulo: "Nenhum perfil cadastrado" }}
+        empty={{ title: "Nenhum perfil cadastrado" }}
       />
-      <PaginationBar pagina={pagina} />
+      <PaginationBar page={page} />
     </>
   );
 }

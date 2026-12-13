@@ -7,26 +7,26 @@ import { StatusBadge } from "@/components/data/status-badge";
 import { Toolbar } from "@/components/data/toolbar";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
-import type { BloqueioLista } from "@/features/bloqueios/types";
-import { paramsDeBusca, recurso } from "@/lib/api/resources";
-import { pode, requirePermissao } from "@/lib/auth/session";
-import { formatarData } from "@/lib/utils/format";
+import type { BlockedSenderListItem } from "@/features/blocked-senders/types";
+import { listParamsFrom, resource } from "@/lib/api/resources";
+import { hasPermission, requirePermission } from "@/lib/auth/session";
+import { formatDate } from "@/lib/utils/format";
 
 export const metadata = { title: "Remetentes bloqueados" };
 
-export default async function BloqueiosPage({ searchParams }: PageProps<"/bloqueios">) {
-  const sessao = await requirePermissao("blocked_sender");
-  const params = paramsDeBusca(await searchParams, ["is_active"], { ordering: "-created_at" });
-  const pagina = await recurso.listar<BloqueioLista>("blocked-senders", params);
+export default async function BlockedSendersPage({ searchParams }: PageProps<"/bloqueios">) {
+  const session = await requirePermission("blocked_sender");
+  const params = listParamsFrom(await searchParams, ["is_active"], { ordering: "-created_at" });
+  const page = await resource.list<BlockedSenderListItem>("blocked-senders", params);
 
   return (
     <>
       <PageHeader
-        titulo="Remetentes bloqueados"
-        descricao="E-mails e IPs impedidos de enviar formulários nos portais (antispam)."
+        title="Remetentes bloqueados"
+        description="E-mails e IPs impedidos de enviar formulários nos portais (antispam)."
         crumbs={[{ label: "Remetentes bloqueados" }]}
-        acoes={
-          pode(sessao, "blocked_sender", "create") && (
+        actions={
+          hasPermission(session, "blocked_sender", "create") && (
             <Button asChild>
               <Link href="/bloqueios/novo"><Plus data-icon="inline-start" /> Novo bloqueio</Link>
             </Button>
@@ -35,32 +35,32 @@ export default async function BloqueiosPage({ searchParams }: PageProps<"/bloque
       />
       <Toolbar
         placeholder="Buscar por e-mail, IP ou motivo…"
-        filtros={[{ nome: "is_active", rotulo: "Status", opcoes: [{ value: "true", label: "Ativos" }, { value: "false", label: "Inativos" }] }]}
+        filters={[{ name: "is_active", label: "Status", options: [{ value: "true", label: "Ativos" }, { value: "false", label: "Inativos" }] }]}
       />
       <DataTable
-        linhas={pagina.results}
-        ordenacaoAtual={params.ordering as string}
-        colunas={[
-          { chave: "email", titulo: "E-mail", ordenavel: "email", render: (b) => <Link href={`/bloqueios/${b.id}`} className="font-medium hover:underline">{b.email || "—"}</Link> },
-          { chave: "ip_address", titulo: "IP", ordenavel: "ip_address", render: (b) => (b.ip_address ? <span className="font-mono text-xs">{b.ip_address}</span> : "—") },
-          { chave: "reason", titulo: "Motivo", render: (b) => b.reason || "—" },
-          { chave: "is_active", titulo: "Status", ordenavel: "is_active", render: (b) => <StatusBadge ativo={b.is_active} /> },
-          { chave: "created_at", titulo: "Criado em", ordenavel: "created_at", render: (b) => formatarData(b.created_at) },
+        rows={page.results}
+        currentOrdering={params.ordering as string}
+        columns={[
+          { key: "email", title: "E-mail", sortable: "email", render: (b) => <Link href={`/bloqueios/${b.id}`} className="font-medium hover:underline">{b.email || "—"}</Link> },
+          { key: "ip_address", title: "IP", sortable: "ip_address", render: (b) => (b.ip_address ? <span className="font-mono text-xs">{b.ip_address}</span> : "—") },
+          { key: "reason", title: "Motivo", render: (b) => b.reason || "—" },
+          { key: "is_active", title: "Status", sortable: "is_active", render: (b) => <StatusBadge active={b.is_active} /> },
+          { key: "created_at", title: "Criado em", sortable: "created_at", render: (b) => formatDate(b.created_at) },
         ]}
-        acoes={(b) => (
+        actions={(b) => (
           <RowActions
             id={b.id}
-            editarHref={`/bloqueios/${b.id}`}
-            recurso="blocked-senders"
-            rotulo={`o bloqueio de ${b.email || b.ip_address}`}
-            revalidar={["/bloqueios"]}
-            podeEditar={pode(sessao, "blocked_sender", "update")}
-            podeExcluir={pode(sessao, "blocked_sender", "delete")}
+            editHref={`/bloqueios/${b.id}`}
+            resource="blocked-senders"
+            label={`o bloqueio de ${b.email || b.ip_address}`}
+            revalidate={["/bloqueios"]}
+            canEdit={hasPermission(session, "blocked_sender", "update")}
+            canDelete={hasPermission(session, "blocked_sender", "delete")}
           />
         )}
-        vazio={{ titulo: "Nenhum remetente bloqueado" }}
+        empty={{ title: "Nenhum remetente bloqueado" }}
       />
-      <PaginationBar pagina={pagina} />
+      <PaginationBar page={page} />
     </>
   );
 }

@@ -1,15 +1,15 @@
 import { PageHeader } from "@/components/layout/page-header";
-import { DicaForm } from "@/features/dicas/dica-form";
-import { requirePermissao } from "@/lib/auth/session";
+import { TipForm } from "@/features/tips/tip-form";
+import { requirePermission } from "@/lib/auth/session";
 
 export const metadata = { title: "Nova dica" };
 
-export default async function NovaDicaPage() {
-  await requirePermissao("tip", "create");
+export default async function NewTipPage() {
+  await requirePermission("tip", "create");
   return (
     <>
-      <PageHeader titulo="Nova dica" crumbs={[{ label: "Dicas", href: "/dicas" }, { label: "Nova" }]} />
-      <DicaForm dica={null} />
+      <PageHeader title="Nova dica" crumbs={[{ label: "Dicas", href: "/dicas" }, { label: "Nova" }]} />
+      <TipForm tip={null} />
     </>
   );
 }

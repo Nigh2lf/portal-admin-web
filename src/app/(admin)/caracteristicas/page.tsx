@@ -8,18 +8,18 @@ import { Toolbar } from "@/components/data/toolbar";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ESCOPOS, ROTULO_ESCOPO, type CaracteristicaLista } from "@/features/caracteristicas/types";
-import { FILTRO_STATUS } from "@/features/comum/helpers";
-import { paramsDeBusca, recurso } from "@/lib/api/resources";
-import { pode, requirePermissao } from "@/lib/auth/session";
+import { SCOPES, SCOPE_LABEL, type FeatureListItem } from "@/features/features/types";
+import { STATUS_FILTER } from "@/features/common/helpers";
+import { listParamsFrom, resource } from "@/lib/api/resources";
+import { hasPermission, requirePermission } from "@/lib/auth/session";
 
 export const metadata = { title: "Características" };
 
-export default async function CaracteristicasPage({ searchParams }: PageProps<"/caracteristicas">) {
-  const sessao = await requirePermissao("feature");
-  const params = paramsDeBusca(await searchParams, ["scope", "is_active"], { ordering: "scope" });
-  const pagina = await recurso.listar<CaracteristicaLista>("features", params);
-  const botaoNovo = pode(sessao, "feature", "create") ? (
+export default async function FeaturesPage({ searchParams }: PageProps<"/caracteristicas">) {
+  const session = await requirePermission("feature");
+  const params = listParamsFrom(await searchParams, ["scope", "is_active"], { ordering: "scope" });
+  const page = await resource.list<FeatureListItem>("features", params);
+  const newButton = hasPermission(session, "feature", "create") ? (
     <Button asChild>
       <Link href="/caracteristicas/novo"><Plus data-icon="inline-start" /> Nova característica</Link>
     </Button>
@@ -27,35 +27,35 @@ export default async function CaracteristicasPage({ searchParams }: PageProps<"/
 
   return (
     <>
-      <PageHeader titulo="Características" descricao="Infraestrutura do imóvel e do condomínio exibida nos anúncios." crumbs={[{ label: "Características" }]} acoes={botaoNovo} />
+      <PageHeader title="Características" description="Infraestrutura do imóvel e do condomínio exibida nos anúncios." crumbs={[{ label: "Características" }]} actions={newButton} />
       <Toolbar
         placeholder="Buscar por nome ou slug…"
-        filtros={[{ nome: "scope", rotulo: "Escopo", opcoes: ESCOPOS.map((e) => ({ value: e.value, label: e.label })) }, FILTRO_STATUS]}
+        filters={[{ name: "scope", label: "Escopo", options: SCOPES.map((e) => ({ value: e.value, label: e.label })) }, STATUS_FILTER]}
       />
       <DataTable
-        linhas={pagina.results}
-        ordenacaoAtual={params.ordering as string}
-        colunas={[
-          { chave: "scope", titulo: "Escopo", ordenavel: "scope", render: (c) => <Badge variant={c.scope === "PROPERTY" ? "secondary" : "outline"}>{ROTULO_ESCOPO[c.scope]}</Badge> },
-          { chave: "sort_order", titulo: "#", ordenavel: "sort_order", className: "w-14 text-muted-foreground", render: (c) => c.sort_order },
-          { chave: "name", titulo: "Nome", ordenavel: "name", render: (c) => <Link href={`/caracteristicas/${c.id}`} className="font-medium hover:underline">{c.name}</Link> },
-          { chave: "slug", titulo: "Slug", render: (c) => <span className="font-mono text-xs text-muted-foreground">{c.slug}</span> },
-          { chave: "is_active", titulo: "Status", render: (c) => <StatusBadge ativo={c.is_active} rotulos={["Ativa", "Inativa"]} /> },
+        rows={page.results}
+        currentOrdering={params.ordering as string}
+        columns={[
+          { key: "scope", title: "Escopo", sortable: "scope", render: (c) => <Badge variant={c.scope === "PROPERTY" ? "secondary" : "outline"}>{SCOPE_LABEL[c.scope]}</Badge> },
+          { key: "sort_order", title: "#", sortable: "sort_order", className: "w-14 text-muted-foreground", render: (c) => c.sort_order },
+          { key: "name", title: "Nome", sortable: "name", render: (c) => <Link href={`/caracteristicas/${c.id}`} className="font-medium hover:underline">{c.name}</Link> },
+          { key: "slug", title: "Slug", render: (c) => <span className="font-mono text-xs text-muted-foreground">{c.slug}</span> },
+          { key: "is_active", title: "Status", render: (c) => <StatusBadge active={c.is_active} labels={["Ativa", "Inativa"]} /> },
         ]}
-        acoes={(c) => (
+        actions={(c) => (
           <RowActions
             id={c.id}
-            editarHref={`/caracteristicas/${c.id}`}
-            recurso="features"
-            rotulo={`a característica ${c.name}`}
-            revalidar={["/caracteristicas"]}
-            podeEditar={pode(sessao, "feature", "update")}
-            podeExcluir={pode(sessao, "feature", "delete")}
+            editHref={`/caracteristicas/${c.id}`}
+            resource="features"
+            label={`a característica ${c.name}`}
+            revalidate={["/caracteristicas"]}
+            canEdit={hasPermission(session, "feature", "update")}
+            canDelete={hasPermission(session, "feature", "delete")}
           />
         )}
-        vazio={{ titulo: "Nenhuma característica encontrada", acao: botaoNovo }}
+        empty={{ title: "Nenhuma característica encontrada", action: newButton }}
       />
-      <PaginationBar pagina={pagina} />
+      <PaginationBar page={page} />
     </>
   );
 }

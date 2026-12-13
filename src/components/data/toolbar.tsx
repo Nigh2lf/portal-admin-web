@@ -6,19 +6,19 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-export interface FiltroSelect {
-  nome: string;
-  rotulo: string;
-  opcoes: Array<{ value: string; label: string }>;
+export interface SelectFilter {
+  name: string;
+  label: string;
+  options: Array<{ value: string; label: string }>;
 }
 
 /** Busca + filtros refletidos na URL (`?search=&<filtro>=`). */
-export function Toolbar({ placeholder = "Buscar…", filtros = [], children }: { placeholder?: string; filtros?: FiltroSelect[]; children?: React.ReactNode }) {
+export function Toolbar({ placeholder = "Buscar…", filters = [], children }: { placeholder?: string; filters?: SelectFilter[]; children?: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const sp = useSearchParams();
 
-  const atualizar = (patch: Record<string, string>) => {
+  const update = (patch: Record<string, string>) => {
     const q = new URLSearchParams(sp.toString());
     for (const [k, v] of Object.entries(patch)) {
       if (v) q.set(k, v);
@@ -28,35 +28,35 @@ export function Toolbar({ placeholder = "Buscar…", filtros = [], children }: {
     router.push(`${pathname}?${q.toString()}`);
   };
 
-  const temFiltro = sp.get("search") || filtros.some((f) => sp.get(f.nome));
+  const hasFilter = sp.get("search") || filters.some((f) => sp.get(f.name));
 
   return (
     <form
       className="mb-4 flex flex-wrap items-center gap-2"
       onSubmit={(e) => {
         e.preventDefault();
-        atualizar({ search: String(new FormData(e.currentTarget).get("search") ?? "") });
+        update({ search: String(new FormData(e.currentTarget).get("search") ?? "") });
       }}
     >
       <div className="relative w-full sm:w-72">
         <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
         <Input name="search" defaultValue={sp.get("search") ?? ""} placeholder={placeholder} className="pl-8" aria-label="Buscar" />
       </div>
-      {filtros.map((f) => (
-        <Select key={f.nome} value={sp.get(f.nome) ?? ""} onValueChange={(v) => atualizar({ [f.nome]: v === "__todos" ? "" : v })}>
-          <SelectTrigger className="w-44" aria-label={f.rotulo}>
-            <SelectValue placeholder={f.rotulo} />
+      {filters.map((f) => (
+        <Select key={f.name} value={sp.get(f.name) ?? ""} onValueChange={(v) => update({ [f.name]: v === "__todos" ? "" : v })}>
+          <SelectTrigger className="w-44" aria-label={f.label}>
+            <SelectValue placeholder={f.label} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="__todos">{f.rotulo}: todos</SelectItem>
-            {f.opcoes.map((o) => (
+            <SelectItem value="__todos">{f.label}: todos</SelectItem>
+            {f.options.map((o) => (
               <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
             ))}
           </SelectContent>
         </Select>
       ))}
       <Button type="submit" variant="secondary">Filtrar</Button>
-      {temFiltro && (
+      {hasFilter && (
         <Button type="button" variant="ghost" onClick={() => router.push(pathname)}>
           <X data-icon="inline-start" /> Limpar
         </Button>

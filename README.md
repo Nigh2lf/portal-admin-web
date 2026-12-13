@@ -24,7 +24,7 @@ com o perfil `ADMIN` que o `seedpermissions` gera).
   O `src/proxy.ts` renova o access pelo refresh quando faltam menos de 2 minutos para
   expirar e redireciona para `/login` quando não há sessão.
 - O JWT traz `name` e `permissions` (`{view_name: {create, read, update, delete}}`).
-  O menu lateral (`src/config/nav.ts`) e as páginas usam `pode(sessao, view_name, acao)`.
+  O menu lateral (`src/config/nav.ts`) e as páginas usam `hasPermission(session, view_name, action)`.
 
 ## Estrutura
 
@@ -37,23 +37,23 @@ src/
 │   ├── ui/               # shadcn
 │   ├── layout/           # shell, sidebar, page-header
 │   ├── data/             # data-table, toolbar, pagination-bar, row-actions, status-badge
-│   └── form/             # campo, select-lookup, form-footer, helpers
+│   └── form/             # field, select-lookup, form-footer, helpers
 ├── features/<recurso>/   # types.ts, schemas.ts, actions.ts, *-form.tsx
 ├── lib/
 │   ├── api/              # client (envelope), resources (CRUD genérico), types
-│   ├── auth/             # session, actions, usuario-atual
-│   └── actions/          # salvarRecurso, excluirRecurso, buscarLookup
+│   ├── auth/             # session, actions, current-user
+│   └── actions/          # saveResource, deleteResource, searchLookup
 ├── config/nav.ts         # menu por view_name
 └── proxy.ts
 ```
 
 ## Padrão de uma tela CRUD
 
-1. **Lista** (`app/(admin)/<rota>/page.tsx`, Server Component): `requirePermissao(view_name)`,
-   `paramsDeBusca(searchParams, [filtros])`, `recurso.listar(path, params)`, `Toolbar`,
+1. **Lista** (`app/(admin)/<rota>/page.tsx`, Server Component): `requirePermission(view_name)`,
+   `listParamsFrom(searchParams, [filtros])`, `resource.list(path, params)`, `Toolbar`,
    `DataTable` com `RowActions`, `PaginationBar`.
 2. **Formulário** (`features/<recurso>/<recurso>-form.tsx`, client): react-hook-form +
-   zod, `salvarRecurso(path, id, body, [rotas a revalidar])`, erros da API mapeados com
-   `aplicarErros`. Selects de FK usam `SelectLookup` (`GET /<recurso>/lookup/`).
+   zod, `saveResource(path, id, body, [rotas a revalidar])`, erros da API mapeados com
+   `applyErrors`. Selects de FK usam `SelectLookup` (`GET /<recurso>/lookup/`).
 3. **Novo/Editar** (`<rota>/novo/page.tsx`, `<rota>/[id]/page.tsx`): carregam dados no
    servidor e renderizam o formulário.

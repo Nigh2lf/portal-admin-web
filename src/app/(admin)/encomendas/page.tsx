@@ -5,56 +5,56 @@ import { RowActions } from "@/components/data/row-actions";
 import { Toolbar } from "@/components/data/toolbar";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
-import { AcaoVer } from "@/features/compartilhado/acao-ver";
-import { FiltroPeriodo } from "@/features/compartilhado/filtro-periodo";
-import { FiltroExcluidos } from "@/features/leads/filtro-excluidos";
-import { FILTROS_PERIODO, filtroAnunciante, filtroPortal } from "@/features/compartilhado/filtros";
-import { faixaDePreco } from "@/features/leads/preco";
-import { FINALIDADES, rotuloFinalidade, type EncomendaLista } from "@/features/leads/types";
-import { paramsDeBusca, recurso } from "@/lib/api/resources";
-import { pode, requirePermissao } from "@/lib/auth/session";
-import { formatarData } from "@/lib/utils/format";
+import { ViewAction } from "@/features/shared/view-action";
+import { PeriodFilter } from "@/features/shared/period-filter";
+import { DeletedFilter } from "@/features/leads/deleted-filter";
+import { PERIOD_FILTERS, advertiserSelectFilter, portalSelectFilter } from "@/features/shared/filters";
+import { priceRange } from "@/features/leads/price";
+import { PURPOSES, purposeLabel, type PropertyRequestListItem } from "@/features/leads/types";
+import { listParamsFrom, resource } from "@/lib/api/resources";
+import { hasPermission, requirePermission } from "@/lib/auth/session";
+import { formatDate } from "@/lib/utils/format";
 
 export const metadata = { title: "Encomendas" };
 
-export default async function EncomendasPage({ searchParams }: PageProps<"/encomendas">) {
-  const sessao = await requirePermissao("property_request");
-  const params = paramsDeBusca(await searchParams, ["portal", "advertiser", "purpose", "is_partner_broadcast", "deleted", ...FILTROS_PERIODO], { ordering: "-created_at" });
-  const [pagina, fPortal, fAnunciante] = await Promise.all([
-    recurso.listar<EncomendaLista>("property-requests", params),
-    filtroPortal(),
-    filtroAnunciante(),
+export default async function PropertyRequestsPage({ searchParams }: PageProps<"/encomendas">) {
+  const session = await requirePermission("property_request");
+  const params = listParamsFrom(await searchParams, ["portal", "advertiser", "purpose", "is_partner_broadcast", "deleted", ...PERIOD_FILTERS], { ordering: "-created_at" });
+  const [page, fPortal, fAdvertiser] = await Promise.all([
+    resource.list<PropertyRequestListItem>("property-requests", params),
+    portalSelectFilter(),
+    advertiserSelectFilter(),
   ]);
 
   return (
     <>
       <PageHeader
-        titulo="Encomendas"
-        descricao="Pedidos de imóvel feitos por visitantes que não encontraram o que procuravam."
+        title="Encomendas"
+        description="Pedidos de imóvel feitos por visitantes que não encontraram o que procuravam."
         crumbs={[{ label: "Encomendas" }]}
       />
       <Toolbar
         placeholder="Buscar por nome, e-mail ou telefone…"
-        filtros={[
-          { nome: "purpose", rotulo: "Finalidade", opcoes: Object.entries(FINALIDADES).map(([value, label]) => ({ value, label })) },
-          { nome: "is_partner_broadcast", rotulo: "Parceiros", opcoes: [{ value: "true", label: "Enviada a parceiros" }, { value: "false", label: "Não enviada" }] },
+        filters={[
+          { name: "purpose", label: "Finalidade", options: Object.entries(PURPOSES).map(([value, label]) => ({ value, label })) },
+          { name: "is_partner_broadcast", label: "Parceiros", options: [{ value: "true", label: "Enviada a parceiros" }, { value: "false", label: "Não enviada" }] },
           fPortal,
-          fAnunciante,
+          fAdvertiser,
         ]}
       >
-        <FiltroExcluidos />
-        <FiltroPeriodo />
+        <DeletedFilter />
+        <PeriodFilter />
       </Toolbar>
       <DataTable
-        linhas={pagina.results}
-        ordenacaoAtual={params.ordering as string}
-        colunas={[
-          { chave: "created_at", titulo: "Recebida em", ordenavel: "created_at", render: (e) => formatarData(e.created_at, true) },
-          { chave: "name", titulo: "Nome", ordenavel: "name", render: (e) => <Link href={`/encomendas/${e.id}`} className="font-medium hover:underline">{e.name}</Link> },
-          { chave: "purpose", titulo: "Finalidade", ordenavel: "purpose", render: (e) => <Badge variant="outline">{rotuloFinalidade(e.purpose)}</Badge> },
+        rows={page.results}
+        currentOrdering={params.ordering as string}
+        columns={[
+          { key: "created_at", title: "Recebida em", sortable: "created_at", render: (e) => formatDate(e.created_at, true) },
+          { key: "name", title: "Nome", sortable: "name", render: (e) => <Link href={`/encomendas/${e.id}`} className="font-medium hover:underline">{e.name}</Link> },
+          { key: "purpose", title: "Finalidade", sortable: "purpose", render: (e) => <Badge variant="outline">{purposeLabel(e.purpose)}</Badge> },
           {
-            chave: "busca",
-            titulo: "Procura",
+            key: "search",
+            title: "Procura",
             render: (e) => {
               const local = [e.neighborhood_name, e.city_name].filter(Boolean).join(", ");
               return (
@@ -65,22 +65,22 @@ export default async function EncomendasPage({ searchParams }: PageProps<"/encom
               );
             },
           },
-          { chave: "preco", titulo: "Faixa de preço", render: (e) => <span className="whitespace-nowrap tabular-nums">{faixaDePreco(e.min_price, e.max_price)}</span> },
-          { chave: "is_partner_broadcast", titulo: "Parceiros", render: (e) => (e.is_partner_broadcast ? <Badge variant="secondary">Enviada a parceiros</Badge> : <span className="text-muted-foreground">—</span>) },
+          { key: "preco", title: "Faixa de preço", render: (e) => <span className="whitespace-nowrap tabular-nums">{priceRange(e.min_price, e.max_price)}</span> },
+          { key: "is_partner_broadcast", title: "Parceiros", render: (e) => (e.is_partner_broadcast ? <Badge variant="secondary">Enviada a parceiros</Badge> : <span className="text-muted-foreground">—</span>) },
         ]}
-        acoes={(e) => (
+        actions={(e) => (
           <RowActions
             id={e.id}
-            recurso="property-requests"
-            rotulo={`a encomenda de ${e.name}`}
-            revalidar={["/encomendas"]}
-            podeExcluir={params.deleted !== "true" && pode(sessao, "property_request", "delete")}
-            extras={<AcaoVer href={`/encomendas/${e.id}`} />}
+            resource="property-requests"
+            label={`a encomenda de ${e.name}`}
+            revalidate={["/encomendas"]}
+            canDelete={params.deleted !== "true" && hasPermission(session, "property_request", "delete")}
+            extras={<ViewAction href={`/encomendas/${e.id}`} />}
           />
         )}
-        vazio={{ titulo: "Nenhuma encomenda encontrada", descricao: "As encomendas chegam pelos formulários dos portais públicos." }}
+        empty={{ title: "Nenhuma encomenda encontrada", description: "As encomendas chegam pelos formulários dos portais públicos." }}
       />
-      <PaginationBar pagina={pagina} />
+      <PaginationBar page={page} />
     </>
   );
 }

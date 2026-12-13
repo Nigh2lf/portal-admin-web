@@ -9,26 +9,26 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { BotaoExcluir } from "@/features/compartilhado/botao-excluir";
-import { ListaDetalhe, SecaoDetalhe } from "@/features/compartilhado/detalhe";
-import { formatDuration } from "@/features/importacoes/format";
-import { StatCard } from "@/features/importacoes/stat-card";
-import { RunStatusBadge } from "@/features/importacoes/status-badges";
-import type { ImportacaoDetalhe } from "@/features/importacoes/types";
+import { DeleteButton } from "@/features/shared/delete-button";
+import { DetailList, DetailSection } from "@/features/shared/detail";
+import { formatDuration } from "@/features/imports/format";
+import { StatCard } from "@/features/imports/stat-card";
+import { RunStatusBadge } from "@/features/imports/status-badges";
+import type { ImportDetail } from "@/features/imports/types";
 import { ApiError } from "@/lib/api/client";
-import { recurso } from "@/lib/api/resources";
-import { pode, requirePermissao } from "@/lib/auth/session";
-import { formatarData, formatarNumero } from "@/lib/utils/format";
+import { resource } from "@/lib/api/resources";
+import { hasPermission, requirePermission } from "@/lib/auth/session";
+import { formatDate, formatNumber } from "@/lib/utils/format";
 
 export const metadata = { title: "Importação XML" };
 
-export default async function ImportacaoPage({
+export default async function ImportPage({
   params,
 }: PageProps<"/importacoes/[id]">) {
-  const sessao = await requirePermissao("xml_import_run");
+  const session = await requirePermission("xml_import_run");
   const { id } = await params;
-  const i = await recurso
-    .obter<ImportacaoDetalhe>("xml-import-runs", id)
+  const i = await resource
+    .get<ImportDetail>("xml-import-runs", id)
     .catch((e) => {
       if (e instanceof ApiError && e.status === 404) return null;
       throw e;
@@ -38,7 +38,7 @@ export default async function ImportacaoPage({
   // A execução fica dentro do seu lote; sem lote, nas execuções avulsas.
   const parent = i.batch
     ? {
-        label: `Lote de ${formatarData(i.batch_started_at, true)}`,
+        label: `Lote de ${formatDate(i.batch_started_at, true)}`,
         href: `/importacoes/lotes/${i.batch}`,
       }
     : { label: "Execuções avulsas", href: "/importacoes/avulsas" };
@@ -46,44 +46,44 @@ export default async function ImportacaoPage({
   return (
     <>
       <PageHeader
-        titulo={`Importação de ${i.advertiser_name}`}
-        descricao={`Iniciada em ${formatarData(i.started_at, true)}`}
+        title={`Importação de ${i.advertiser_name}`}
+        description={`Iniciada em ${formatDate(i.started_at, true)}`}
         crumbs={[
           { label: "Importações XML", href: "/importacoes" },
           parent,
           { label: i.advertiser_name },
         ]}
-        acoes={
-          pode(sessao, "xml_import_run", "delete") && (
-            <BotaoExcluir
-              recurso="xml-import-runs"
+        actions={
+          hasPermission(session, "xml_import_run", "delete") && (
+            <DeleteButton
+              resource="xml-import-runs"
               id={i.id}
-              rotulo="esta importação"
-              voltarHref={parent.href}
-              descricao="Os erros vinculados permanecem registrados, mas deixam de apontar para esta execução."
+              label="esta importação"
+              backHref={parent.href}
+              description="Os erros vinculados permanecem registrados, mas deixam de apontar para esta execução."
             />
           )
         }
       />
       <div className="flex flex-col gap-6">
-        <SecaoDetalhe titulo="Resumo">
-          <ListaDetalhe
-            itens={[
-              { rotulo: "Anunciante", valor: i.advertiser_name },
-              { rotulo: "Status", valor: <RunStatusBadge status={i.status} /> },
-              { rotulo: "Motivo", valor: i.error_message || "—" },
-              { rotulo: "Início", valor: formatarData(i.started_at, true) },
-              { rotulo: "Término", valor: formatarData(i.finished_at, true) },
+        <DetailSection title="Resumo">
+          <DetailList
+            items={[
+              { label: "Anunciante", value: i.advertiser_name },
+              { label: "Status", value: <RunStatusBadge status={i.status} /> },
+              { label: "Motivo", value: i.error_message || "—" },
+              { label: "Início", value: formatDate(i.started_at, true) },
+              { label: "Término", value: formatDate(i.finished_at, true) },
               {
-                rotulo: "Duração",
-                valor: formatDuration(i.started_at, i.finished_at),
+                label: "Duração",
+                value: formatDuration(i.started_at, i.finished_at),
               },
               {
-                rotulo: "Relatório por e-mail",
-                valor: (
+                label: "Relatório por e-mail",
+                value: (
                   <StatusBadge
-                    ativo={i.report_email_sent}
-                    rotulos={["Enviado", "Não enviado"]}
+                    active={i.report_email_sent}
+                    labels={["Enviado", "Não enviado"]}
                   />
                 ),
               },
@@ -102,7 +102,7 @@ export default async function ImportacaoPage({
               className={i.invalid_properties > 0 ? "text-destructive" : ""}
             />
           </div>
-        </SecaoDetalhe>
+        </DetailSection>
 
         <section className="overflow-hidden rounded-xl border bg-card">
           <header className="border-b p-5">
@@ -110,7 +110,7 @@ export default async function ImportacaoPage({
             <p className="text-sm text-muted-foreground">
               {i.errors.length === 0
                 ? "Nenhum erro registrado nesta execução."
-                : `${formatarNumero(i.errors.length)} registro(s) com problema.`}
+                : `${formatNumber(i.errors.length)} registro(s) com problema.`}
             </p>
           </header>
           {i.errors.length > 0 && (
@@ -129,7 +129,7 @@ export default async function ImportacaoPage({
                 {i.errors.map((e) => (
                   <TableRow key={e.id}>
                     <TableCell className="whitespace-nowrap align-top text-muted-foreground">
-                      {formatarData(e.created_at, true)}
+                      {formatDate(e.created_at, true)}
                     </TableCell>
                     <TableCell className="align-top font-mono text-xs">
                       {e.property_reference_code || "—"}
@@ -158,21 +158,21 @@ export default async function ImportacaoPage({
           )}
         </section>
 
-        <SecaoDetalhe titulo="Dados técnicos">
-          <ListaDetalhe
-            itens={[
-              { rotulo: "ID legado", valor: i.legacy_id },
+        <DetailSection title="Dados técnicos">
+          <DetailList
+            items={[
+              { label: "ID legado", value: i.legacy_id },
               {
-                rotulo: "Registrada em",
-                valor: formatarData(i.created_at, true),
+                label: "Registrada em",
+                value: formatDate(i.created_at, true),
               },
               {
-                rotulo: "Atualizada em",
-                valor: formatarData(i.updated_at, true),
+                label: "Atualizada em",
+                value: formatDate(i.updated_at, true),
               },
             ]}
           />
-        </SecaoDetalhe>
+        </DetailSection>
       </div>
     </>
   );

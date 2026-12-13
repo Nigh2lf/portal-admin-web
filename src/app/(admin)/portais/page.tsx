@@ -7,20 +7,20 @@ import { StatusBadge } from "@/components/data/status-badge";
 import { Toolbar } from "@/components/data/toolbar";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
-import { FILTRO_STATUS, opcoesDeLookup } from "@/features/comum/helpers";
-import { urlMidia } from "@/features/comum/midia";
-import type { PortalLista } from "@/features/portais/types";
-import { paramsDeBusca, recurso } from "@/lib/api/resources";
-import { pode, requirePermissao } from "@/lib/auth/session";
-import { formatarData } from "@/lib/utils/format";
+import { STATUS_FILTER, lookupOptions } from "@/features/common/helpers";
+import { mediaUrl } from "@/features/common/media";
+import type { PortalListItem } from "@/features/portals/types";
+import { listParamsFrom, resource } from "@/lib/api/resources";
+import { hasPermission, requirePermission } from "@/lib/auth/session";
+import { formatDate } from "@/lib/utils/format";
 
 export const metadata = { title: "Portais" };
 
-export default async function PortaisPage({ searchParams }: PageProps<"/portais">) {
-  const sessao = await requirePermissao("portal");
-  const params = paramsDeBusca(await searchParams, ["is_active", "main_city"], { ordering: "name" });
-  const [pagina, cidades] = await Promise.all([recurso.listar<PortalLista>("portals", params), recurso.lookup("cities").catch(() => [])]);
-  const botaoNovo = pode(sessao, "portal", "create") ? (
+export default async function PortalsPage({ searchParams }: PageProps<"/portais">) {
+  const session = await requirePermission("portal");
+  const params = listParamsFrom(await searchParams, ["is_active", "main_city"], { ordering: "name" });
+  const [page, cities] = await Promise.all([resource.list<PortalListItem>("portals", params), resource.lookup("cities").catch(() => [])]);
+  const newButton = hasPermission(session, "portal", "create") ? (
     <Button asChild>
       <Link href="/portais/novo"><Plus data-icon="inline-start" /> Novo portal</Link>
     </Button>
@@ -28,18 +28,18 @@ export default async function PortaisPage({ searchParams }: PageProps<"/portais"
 
   return (
     <>
-      <PageHeader titulo="Portais" descricao="Sites de imóveis publicados, cada um com domínio, cidades e identidade próprios." crumbs={[{ label: "Portais" }]} acoes={botaoNovo} />
-      <Toolbar placeholder="Buscar por nome, slug ou domínio…" filtros={[{ nome: "main_city", rotulo: "Cidade principal", opcoes: opcoesDeLookup(cidades) }, FILTRO_STATUS]} />
+      <PageHeader title="Portais" description="Sites de imóveis publicados, cada um com domínio, cidades e identidade próprios." crumbs={[{ label: "Portais" }]} actions={newButton} />
+      <Toolbar placeholder="Buscar por nome, slug ou domínio…" filters={[{ name: "main_city", label: "Cidade principal", options: lookupOptions(cities) }, STATUS_FILTER]} />
       <DataTable
-        linhas={pagina.results}
-        ordenacaoAtual={params.ordering as string}
-        colunas={[
+        rows={page.results}
+        currentOrdering={params.ordering as string}
+        columns={[
           {
-            chave: "name",
-            titulo: "Portal",
-            ordenavel: "name",
+            key: "name",
+            title: "Portal",
+            sortable: "name",
             render: (p) => {
-              const logo = urlMidia(p.logo_url);
+              const logo = mediaUrl(p.logo_url);
               return (
                 <span className="flex items-center gap-3">
                   <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-muted">
@@ -58,26 +58,26 @@ export default async function PortaisPage({ searchParams }: PageProps<"/portais"
               );
             },
           },
-          { chave: "domain", titulo: "Domínio", ordenavel: "domain", render: (p) => <a href={`https://${p.domain}`} target="_blank" rel="noreferrer" className="hover:underline">{p.domain}</a> },
-          { chave: "main_city_name", titulo: "Cidade principal" },
-          { chave: "email", titulo: "E-mail" },
-          { chave: "is_active", titulo: "Status", render: (p) => <StatusBadge ativo={p.is_active} /> },
-          { chave: "created_at", titulo: "Criado em", ordenavel: "created_at", render: (p) => formatarData(p.created_at) },
+          { key: "domain", title: "Domínio", sortable: "domain", render: (p) => <a href={`https://${p.domain}`} target="_blank" rel="noreferrer" className="hover:underline">{p.domain}</a> },
+          { key: "main_city_name", title: "Cidade principal" },
+          { key: "email", title: "E-mail" },
+          { key: "is_active", title: "Status", render: (p) => <StatusBadge active={p.is_active} /> },
+          { key: "created_at", title: "Criado em", sortable: "created_at", render: (p) => formatDate(p.created_at) },
         ]}
-        acoes={(p) => (
+        actions={(p) => (
           <RowActions
             id={p.id}
-            editarHref={`/portais/${p.id}`}
-            recurso="portals"
-            rotulo={`o portal ${p.name}`}
-            revalidar={["/portais"]}
-            podeEditar={pode(sessao, "portal", "update")}
-            podeExcluir={pode(sessao, "portal", "delete")}
+            editHref={`/portais/${p.id}`}
+            resource="portals"
+            label={`o portal ${p.name}`}
+            revalidate={["/portais"]}
+            canEdit={hasPermission(session, "portal", "update")}
+            canDelete={hasPermission(session, "portal", "delete")}
           />
         )}
-        vazio={{ titulo: "Nenhum portal encontrado", descricao: "Cadastre o primeiro portal para começar a publicar imóveis.", acao: botaoNovo }}
+        empty={{ title: "Nenhum portal encontrado", description: "Cadastre o primeiro portal para começar a publicar imóveis.", action: newButton }}
       />
-      <PaginationBar pagina={pagina} />
+      <PaginationBar page={page} />
     </>
   );
 }

@@ -1,29 +1,29 @@
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
-import type { UsuarioDetalhe } from "@/features/usuarios/types";
-import { UsuarioForm } from "@/features/usuarios/usuario-form";
+import type { UserDetail } from "@/features/users/types";
+import { UserForm } from "@/features/users/user-form";
 import { ApiError, apiFetch } from "@/lib/api/client";
-import { recurso } from "@/lib/api/resources";
+import { resource } from "@/lib/api/resources";
 import type { LookupOption } from "@/lib/api/types";
-import { requirePermissao } from "@/lib/auth/session";
+import { requirePermission } from "@/lib/auth/session";
 
 export const metadata = { title: "Editar usuário" };
 
-export default async function EditarUsuarioPage({ params }: PageProps<"/usuarios/[id]">) {
-  await requirePermissao("user", "update");
+export default async function EditUserPage({ params }: PageProps<"/usuarios/[id]">) {
+  await requirePermission("user", "update");
   const { id } = await params;
-  const [usuario, perfis] = await Promise.all([
-    recurso.obter<UsuarioDetalhe>("users", id).catch((e) => {
+  const [user, profiles] = await Promise.all([
+    resource.get<UserDetail>("users", id).catch((e) => {
       if (e instanceof ApiError && e.status === 404) return null;
       throw e;
     }),
     apiFetch<LookupOption[]>("/users/lookup-profile/").catch(() => []),
   ]);
-  if (!usuario) notFound();
+  if (!user) notFound();
   return (
     <>
-      <PageHeader titulo={usuario.name || usuario.email} descricao={usuario.email} crumbs={[{ label: "Usuários", href: "/usuarios" }, { label: "Editar" }]} />
-      <UsuarioForm usuario={usuario} perfis={perfis} />
+      <PageHeader title={user.name || user.email} description={user.email} crumbs={[{ label: "Usuários", href: "/usuarios" }, { label: "Editar" }]} />
+      <UserForm user={user} profiles={profiles} />
     </>
   );
 }
