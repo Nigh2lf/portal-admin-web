@@ -6,6 +6,7 @@ import { Toolbar } from "@/components/data/toolbar";
 import { PageHeader } from "@/components/layout/page-header";
 import { AcaoVer } from "@/features/compartilhado/acao-ver";
 import { FiltroPeriodo } from "@/features/compartilhado/filtro-periodo";
+import { FiltroExcluidos } from "@/features/leads/filtro-excluidos";
 import { FILTROS_PERIODO, filtroAnunciante, filtroPortal } from "@/features/compartilhado/filtros";
 import type { MensagemLista } from "@/features/leads/types";
 import { paramsDeBusca, recurso } from "@/lib/api/resources";
@@ -16,7 +17,7 @@ export const metadata = { title: "Mensagens de imóveis" };
 
 export default async function MensagensPage({ searchParams }: PageProps<"/mensagens">) {
   const sessao = await requirePermissao("property_inquiry");
-  const params = paramsDeBusca(await searchParams, ["advertiser", "portal", ...FILTROS_PERIODO], { ordering: "-created_at" });
+  const params = paramsDeBusca(await searchParams, ["advertiser", "portal", "deleted", ...FILTROS_PERIODO], { ordering: "-created_at" });
   const [pagina, fAnunciante, fPortal] = await Promise.all([
     recurso.listar<MensagemLista>("property-inquiries", params),
     filtroAnunciante(),
@@ -31,6 +32,7 @@ export default async function MensagensPage({ searchParams }: PageProps<"/mensag
         crumbs={[{ label: "Mensagens de imóveis" }]}
       />
       <Toolbar placeholder="Buscar por nome, e-mail, telefone ou referência…" filtros={[fAnunciante, fPortal]}>
+        <FiltroExcluidos />
         <FiltroPeriodo />
       </Toolbar>
       <DataTable
@@ -68,7 +70,7 @@ export default async function MensagensPage({ searchParams }: PageProps<"/mensag
             recurso="property-inquiries"
             rotulo={`a mensagem de ${m.name}`}
             revalidar={["/mensagens"]}
-            podeExcluir={pode(sessao, "property_inquiry", "delete")}
+            podeExcluir={params.deleted !== "true" && pode(sessao, "property_inquiry", "delete")}
             extras={<AcaoVer href={`/mensagens/${m.id}`} />}
           />
         )}

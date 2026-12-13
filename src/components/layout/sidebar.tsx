@@ -4,8 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Ban, BarChart3, Briefcase, Building2, Clock, CreditCard, Download, Globe, Handshake, Home, Image as ImageIcon,
-  Inbox, LayoutTemplate, Lightbulb, Mail, Map, MapPin, Megaphone, Newspaper, Plug, RefreshCw, Search, ShieldCheck, Sparkles,
-  Tag, Users, type LucideIcon,
+  Inbox, LayoutTemplate, Lightbulb, Mail, Map, MapPin, Megaphone, Newspaper, Phone, Plug, RefreshCw, Search, Send, ShieldAlert,
+  ShieldCheck, Sparkles, Tag, Users, type LucideIcon,
 } from "lucide-react";
 import type { GrupoNav, IconeNav } from "@/config/nav";
 import { cn } from "@/lib/utils";
@@ -15,7 +15,7 @@ const ICONES: Record<IconeNav, LucideIcon> = {
   layout: LayoutTemplate, map: Map, building: Building2, pin: MapPin, briefcase: Briefcase, creditcard: CreditCard,
   plug: Plug, home: Home, tag: Tag, sparkles: Sparkles, ban: Ban, inbox: Inbox, mail: Mail, search: Search,
   handshake: Handshake, lightbulb: Lightbulb, newspaper: Newspaper, download: Download, clock: Clock,
-  refresh: RefreshCw,
+  refresh: RefreshCw, send: Send, phone: Phone, shieldalert: ShieldAlert,
 };
 
 export function SidebarNav({ grupos, onNavigate }: { grupos: GrupoNav[]; onNavigate?: () => void }) {

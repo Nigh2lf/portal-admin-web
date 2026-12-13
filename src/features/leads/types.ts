@@ -1,5 +1,16 @@
 /** Tipos dos leads somente leitura (`GET`/`DELETE`), conforme docs dos módulos da API. */
 
+/** Origem do envio, resultado do reCAPTCHA e exclusão lógica: comuns ao detalhe dos quatro tipos de lead. */
+export interface AuditoriaLead {
+  ip_address: string | null;
+  referer: string;
+  is_mobile: boolean;
+  recaptcha_status: string;
+  recaptcha_score: number | null;
+  deleted_at: string | null;
+  deleted_by_email: string | null;
+}
+
 export interface MensagemLista {
   id: string;
   name: string;
@@ -15,13 +26,10 @@ export interface MensagemLista {
   created_at: string;
 }
 
-export interface MensagemDetalhe extends MensagemLista {
+export interface MensagemDetalhe extends MensagemLista, AuditoriaLead {
   message: string;
   contact_preferences: string[];
   property_title: string | null;
-  ip_address: string | null;
-  referer: string;
-  is_mobile: boolean;
   legacy_id: number | null;
   updated_at: string;
 }
@@ -37,9 +45,8 @@ export interface ContatoLista {
   created_at: string;
 }
 
-export interface ContatoDetalhe extends ContatoLista {
+export interface ContatoDetalhe extends ContatoLista, AuditoriaLead {
   message: string;
-  ip_address: string | null;
   legacy_id: number | null;
   updated_at: string;
 }
@@ -69,11 +76,10 @@ export interface EncomendaLista {
   created_at: string;
 }
 
-export interface EncomendaDetalhe extends EncomendaLista {
+export interface EncomendaDetalhe extends EncomendaLista, AuditoriaLead {
   funding: Financiamento;
   message: string;
   is_in_condominium: boolean | null;
-  ip_address: string | null;
   legacy_id: number | null;
   updated_at: string;
 }
@@ -89,7 +95,7 @@ export interface LeadAnuncianteLista {
   created_at: string;
 }
 
-export interface LeadAnuncianteDetalhe extends LeadAnuncianteLista {
+export interface LeadAnuncianteDetalhe extends LeadAnuncianteLista, AuditoriaLead {
   message: string;
   legacy_id: number | null;
   updated_at: string;
@@ -102,6 +108,59 @@ export const FINANCIAMENTOS: Record<Exclude<Financiamento, "">, string> = {
   CASH: "À vista",
   FGTS: "FGTS",
   EXCHANGE: "Permuta",
+};
+
+export type FormularioPublico = "inquiry" | "contact" | "property_request" | "advertiser_lead";
+export type MotivoBarrado = "BLOCKED_SENDER" | "RECAPTCHA_MISSING" | "RECAPTCHA_FAILED";
+
+export interface TentativaBarradaLista {
+  id: string;
+  form: FormularioPublico;
+  reason: MotivoBarrado;
+  name: string;
+  email: string;
+  phone: string;
+  portal: string | null;
+  portal_name: string | null;
+  ip_address: string | null;
+  recaptcha_score: number | null;
+  created_at: string;
+}
+
+export interface TentativaBarradaDetalhe extends TentativaBarradaLista {
+  message: string;
+  property_reference_code: string;
+  referer: string;
+  is_mobile: boolean;
+  recaptcha_action: string;
+  detail: string;
+}
+
+export interface CliqueContato {
+  id: string;
+  channel: "PHONE" | "WHATSAPP";
+  property: string | null;
+  property_reference_code: string;
+  advertiser: string;
+  advertiser_name: string;
+  portal: string;
+  portal_name: string;
+  ip_address: string | null;
+  is_mobile: boolean;
+  created_at: string;
+}
+
+export const FORMULARIOS: Record<FormularioPublico, string> = {
+  inquiry: "Fale com o anunciante",
+  contact: "Fale conosco",
+  property_request: "Encomenda",
+  advertiser_lead: "Quero anunciar",
+};
+
+export const MOTIVOS_BARRADO: Record<MotivoBarrado, string> = {
+  BLOCKED_SENDER: "Remetente bloqueado",
+  RECAPTCHA_MISSING: "Sem token do reCAPTCHA",
+  RECAPTCHA_FAILED: "reCAPTCHA reprovado",
 };
 
 export const CANAIS_CONTATO: Record<string, string> = { PHONE: "Telefone", WHATSAPP: "WhatsApp", EMAIL: "E-mail" };

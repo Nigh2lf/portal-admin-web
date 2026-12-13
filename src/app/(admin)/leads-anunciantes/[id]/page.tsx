@@ -2,6 +2,8 @@ import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
 import { BotaoExcluir } from "@/features/compartilhado/botao-excluir";
 import { ListaDetalhe, SecaoDetalhe, TextoLongo } from "@/features/compartilhado/detalhe";
+import { DisparosDoRegistro } from "@/features/disparos/disparos-do-registro";
+import { AvisoExcluido, itensDeOrigem } from "@/features/leads/auditoria";
 import type { LeadAnuncianteDetalhe } from "@/features/leads/types";
 import { ApiError } from "@/lib/api/client";
 import { recurso } from "@/lib/api/resources";
@@ -25,9 +27,10 @@ export default async function LeadAnunciantePage({ params }: PageProps<"/leads-a
         titulo={l.name}
         descricao={`Recebido em ${formatarData(l.created_at, true)} pelo portal ${l.portal_name}`}
         crumbs={[{ label: "Leads de anunciantes", href: "/leads-anunciantes" }, { label: "Detalhe" }]}
-        acoes={pode(sessao, "advertiser_lead", "delete") && <BotaoExcluir recurso="advertiser-leads" id={l.id} rotulo={`o lead de ${l.name}`} voltarHref="/leads-anunciantes" />}
+        acoes={!l.deleted_at && pode(sessao, "advertiser_lead", "delete") && <BotaoExcluir recurso="advertiser-leads" id={l.id} rotulo={`o lead de ${l.name}`} voltarHref="/leads-anunciantes" />}
       />
       <div className="flex max-w-4xl flex-col gap-6">
+        <AvisoExcluido lead={l} />
         <SecaoDetalhe titulo="Mensagem">
           <TextoLongo texto={l.message} vazio="O interessado não deixou mensagem." />
         </SecaoDetalhe>
@@ -47,11 +50,14 @@ export default async function LeadAnunciantePage({ params }: PageProps<"/leads-a
         <SecaoDetalhe titulo="Dados técnicos">
           <ListaDetalhe
             itens={[
+              ...itensDeOrigem(l),
               { rotulo: "ID legado", valor: l.legacy_id },
               { rotulo: "Atualizado em", valor: formatarData(l.updated_at, true) },
             ]}
           />
         </SecaoDetalhe>
+
+        <DisparosDoRegistro tipo="advertiser_lead" id={l.id} rota={`/leads-anunciantes/${l.id}`} />
       </div>
     </>
   );

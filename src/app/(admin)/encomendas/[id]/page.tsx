@@ -3,6 +3,8 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { BotaoExcluir } from "@/features/compartilhado/botao-excluir";
 import { ListaDetalhe, SecaoDetalhe, TextoLongo } from "@/features/compartilhado/detalhe";
+import { DisparosDoRegistro } from "@/features/disparos/disparos-do-registro";
+import { AvisoExcluido, itensDeOrigem } from "@/features/leads/auditoria";
 import { faixaDePreco } from "@/features/leads/preco";
 import { rotuloFinalidade, rotuloFinanciamento, type EncomendaDetalhe } from "@/features/leads/types";
 import { ApiError } from "@/lib/api/client";
@@ -27,9 +29,10 @@ export default async function EncomendaPage({ params }: PageProps<"/encomendas/[
         titulo={e.name}
         descricao={`Recebida em ${formatarData(e.created_at, true)} pelo portal ${e.portal_name}`}
         crumbs={[{ label: "Encomendas", href: "/encomendas" }, { label: "Detalhe" }]}
-        acoes={pode(sessao, "property_request", "delete") && <BotaoExcluir recurso="property-requests" id={e.id} rotulo={`a encomenda de ${e.name}`} voltarHref="/encomendas" />}
+        acoes={!e.deleted_at && pode(sessao, "property_request", "delete") && <BotaoExcluir recurso="property-requests" id={e.id} rotulo={`a encomenda de ${e.name}`} voltarHref="/encomendas" />}
       />
       <div className="flex max-w-4xl flex-col gap-6">
+        <AvisoExcluido lead={e} />
         <SecaoDetalhe titulo="O que procura">
           <ListaDetalhe
             itens={[
@@ -66,12 +69,14 @@ export default async function EncomendaPage({ params }: PageProps<"/encomendas/[
         <SecaoDetalhe titulo="Dados técnicos">
           <ListaDetalhe
             itens={[
-              { rotulo: "IP", valor: e.ip_address ? <span className="font-mono">{e.ip_address}</span> : null },
+              ...itensDeOrigem(e),
               { rotulo: "ID legado", valor: e.legacy_id },
               { rotulo: "Atualizada em", valor: formatarData(e.updated_at, true) },
             ]}
           />
         </SecaoDetalhe>
+
+        <DisparosDoRegistro tipo="property_request" id={e.id} rota={`/encomendas/${e.id}`} />
       </div>
     </>
   );

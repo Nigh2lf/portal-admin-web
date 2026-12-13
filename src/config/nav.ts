@@ -1,7 +1,7 @@
 export type IconeNav =
   | "dashboard" | "users" | "shield" | "globe" | "image" | "megaphone" | "layout" | "map" | "building" | "pin"
   | "briefcase" | "creditcard" | "plug" | "home" | "tag" | "sparkles" | "ban" | "inbox" | "mail" | "search"
-  | "handshake" | "lightbulb" | "newspaper" | "download" | "clock" | "refresh";
+  | "handshake" | "lightbulb" | "newspaper" | "download" | "clock" | "refresh" | "send" | "phone" | "shieldalert";
 
 export interface ItemNav {
   label: string;
@@ -66,6 +66,9 @@ export const NAV: GrupoNav[] = [
       { label: "Contatos do site", href: "/contatos", viewName: "contact_message", icon: "mail" },
       { label: "Encomendas", href: "/encomendas", viewName: "property_request", icon: "search" },
       { label: "Leads de anunciantes", href: "/leads-anunciantes", viewName: "advertiser_lead", icon: "handshake" },
+      { label: "Cliques de contato", href: "/cliques-contato", viewName: "property_contact_click", icon: "phone" },
+      { label: "Disparos", href: "/disparos", viewName: "dispatch", icon: "send" },
+      { label: "Tentativas barradas", href: "/tentativas-barradas", viewName: "rejected_submission", icon: "shieldalert" },
       { label: "Remetentes bloqueados", href: "/bloqueios", viewName: "blocked_sender", icon: "ban" },
     ],
   },

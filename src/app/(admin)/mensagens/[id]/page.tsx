@@ -4,6 +4,8 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { BotaoExcluir } from "@/features/compartilhado/botao-excluir";
 import { ListaDetalhe, SecaoDetalhe, TextoLongo } from "@/features/compartilhado/detalhe";
+import { DisparosDoRegistro } from "@/features/disparos/disparos-do-registro";
+import { AvisoExcluido, itensDeOrigem } from "@/features/leads/auditoria";
 import { rotuloCanal, type MensagemDetalhe } from "@/features/leads/types";
 import { ApiError } from "@/lib/api/client";
 import { recurso } from "@/lib/api/resources";
@@ -27,9 +29,10 @@ export default async function MensagemPage({ params }: PageProps<"/mensagens/[id
         titulo={m.name}
         descricao={`Recebida em ${formatarData(m.created_at, true)} pelo portal ${m.portal_name}`}
         crumbs={[{ label: "Mensagens de imóveis", href: "/mensagens" }, { label: "Detalhe" }]}
-        acoes={pode(sessao, "property_inquiry", "delete") && <BotaoExcluir recurso="property-inquiries" id={m.id} rotulo={`a mensagem de ${m.name}`} voltarHref="/mensagens" />}
+        acoes={!m.deleted_at && pode(sessao, "property_inquiry", "delete") && <BotaoExcluir recurso="property-inquiries" id={m.id} rotulo={`a mensagem de ${m.name}`} voltarHref="/mensagens" />}
       />
       <div className="flex max-w-4xl flex-col gap-6">
+        <AvisoExcluido lead={m} />
         <SecaoDetalhe titulo="Mensagem">
           <TextoLongo texto={m.message} />
           <div className="mt-4 flex flex-wrap items-center gap-1.5">
@@ -47,7 +50,6 @@ export default async function MensagemPage({ params }: PageProps<"/mensagens/[id
               { rotulo: "Nome", valor: m.name },
               { rotulo: "E-mail", valor: <a href={`mailto:${m.email}`} className="hover:underline">{m.email}</a> },
               { rotulo: "Telefone", valor: m.phone },
-              { rotulo: "Dispositivo", valor: m.is_mobile ? "Celular" : "Computador" },
             ]}
           />
         </SecaoDetalhe>
@@ -74,13 +76,14 @@ export default async function MensagemPage({ params }: PageProps<"/mensagens/[id
         <SecaoDetalhe titulo="Dados técnicos">
           <ListaDetalhe
             itens={[
-              { rotulo: "IP", valor: m.ip_address ? <span className="font-mono">{m.ip_address}</span> : null },
-              { rotulo: "Origem (referer)", valor: m.referer ? <span className="break-all">{m.referer}</span> : null, largo: true },
+              ...itensDeOrigem(m),
               { rotulo: "ID legado", valor: m.legacy_id },
               { rotulo: "Atualizada em", valor: formatarData(m.updated_at, true) },
             ]}
           />
         </SecaoDetalhe>
+
+        <DisparosDoRegistro tipo="property_inquiry" id={m.id} rota={`/mensagens/${m.id}`} />
       </div>
     </>
   );

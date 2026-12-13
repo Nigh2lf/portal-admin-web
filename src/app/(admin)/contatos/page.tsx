@@ -6,6 +6,7 @@ import { Toolbar } from "@/components/data/toolbar";
 import { PageHeader } from "@/components/layout/page-header";
 import { AcaoVer } from "@/features/compartilhado/acao-ver";
 import { FiltroPeriodo } from "@/features/compartilhado/filtro-periodo";
+import { FiltroExcluidos } from "@/features/leads/filtro-excluidos";
 import { FILTROS_PERIODO, filtroPortal } from "@/features/compartilhado/filtros";
 import type { ContatoLista } from "@/features/leads/types";
 import { paramsDeBusca, recurso } from "@/lib/api/resources";
@@ -16,7 +17,7 @@ export const metadata = { title: "Contatos do site" };
 
 export default async function ContatosPage({ searchParams }: PageProps<"/contatos">) {
   const sessao = await requirePermissao("contact_message");
-  const params = paramsDeBusca(await searchParams, ["portal", ...FILTROS_PERIODO], { ordering: "-created_at" });
+  const params = paramsDeBusca(await searchParams, ["portal", "deleted", ...FILTROS_PERIODO], { ordering: "-created_at" });
   const [pagina, fPortal] = await Promise.all([recurso.listar<ContatoLista>("contact-messages", params), filtroPortal()]);
 
   return (
@@ -27,6 +28,7 @@ export default async function ContatosPage({ searchParams }: PageProps<"/contato
         crumbs={[{ label: "Contatos do site" }]}
       />
       <Toolbar placeholder="Buscar por nome, e-mail, telefone ou assunto…" filtros={[fPortal]}>
+        <FiltroExcluidos />
         <FiltroPeriodo />
       </Toolbar>
       <DataTable
@@ -54,7 +56,7 @@ export default async function ContatosPage({ searchParams }: PageProps<"/contato
             recurso="contact-messages"
             rotulo={`o contato de ${c.name}`}
             revalidar={["/contatos"]}
-            podeExcluir={pode(sessao, "contact_message", "delete")}
+            podeExcluir={params.deleted !== "true" && pode(sessao, "contact_message", "delete")}
             extras={<AcaoVer href={`/contatos/${c.id}`} />}
           />
         )}

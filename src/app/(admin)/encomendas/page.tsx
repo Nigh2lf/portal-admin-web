@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { AcaoVer } from "@/features/compartilhado/acao-ver";
 import { FiltroPeriodo } from "@/features/compartilhado/filtro-periodo";
+import { FiltroExcluidos } from "@/features/leads/filtro-excluidos";
 import { FILTROS_PERIODO, filtroAnunciante, filtroPortal } from "@/features/compartilhado/filtros";
 import { faixaDePreco } from "@/features/leads/preco";
 import { FINALIDADES, rotuloFinalidade, type EncomendaLista } from "@/features/leads/types";
@@ -18,7 +19,7 @@ export const metadata = { title: "Encomendas" };
 
 export default async function EncomendasPage({ searchParams }: PageProps<"/encomendas">) {
   const sessao = await requirePermissao("property_request");
-  const params = paramsDeBusca(await searchParams, ["portal", "advertiser", "purpose", "is_partner_broadcast", ...FILTROS_PERIODO], { ordering: "-created_at" });
+  const params = paramsDeBusca(await searchParams, ["portal", "advertiser", "purpose", "is_partner_broadcast", "deleted", ...FILTROS_PERIODO], { ordering: "-created_at" });
   const [pagina, fPortal, fAnunciante] = await Promise.all([
     recurso.listar<EncomendaLista>("property-requests", params),
     filtroPortal(),
@@ -41,6 +42,7 @@ export default async function EncomendasPage({ searchParams }: PageProps<"/encom
           fAnunciante,
         ]}
       >
+        <FiltroExcluidos />
         <FiltroPeriodo />
       </Toolbar>
       <DataTable
@@ -72,7 +74,7 @@ export default async function EncomendasPage({ searchParams }: PageProps<"/encom
             recurso="property-requests"
             rotulo={`a encomenda de ${e.name}`}
             revalidar={["/encomendas"]}
-            podeExcluir={pode(sessao, "property_request", "delete")}
+            podeExcluir={params.deleted !== "true" && pode(sessao, "property_request", "delete")}
             extras={<AcaoVer href={`/encomendas/${e.id}`} />}
           />
         )}

@@ -2,6 +2,8 @@ import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
 import { BotaoExcluir } from "@/features/compartilhado/botao-excluir";
 import { ListaDetalhe, SecaoDetalhe, TextoLongo } from "@/features/compartilhado/detalhe";
+import { DisparosDoRegistro } from "@/features/disparos/disparos-do-registro";
+import { AvisoExcluido, itensDeOrigem } from "@/features/leads/auditoria";
 import type { ContatoDetalhe } from "@/features/leads/types";
 import { ApiError } from "@/lib/api/client";
 import { recurso } from "@/lib/api/resources";
@@ -25,9 +27,10 @@ export default async function ContatoPage({ params }: PageProps<"/contatos/[id]"
         titulo={c.name}
         descricao={`Recebido em ${formatarData(c.created_at, true)} pelo portal ${c.portal_name}`}
         crumbs={[{ label: "Contatos do site", href: "/contatos" }, { label: "Detalhe" }]}
-        acoes={pode(sessao, "contact_message", "delete") && <BotaoExcluir recurso="contact-messages" id={c.id} rotulo={`o contato de ${c.name}`} voltarHref="/contatos" />}
+        acoes={!c.deleted_at && pode(sessao, "contact_message", "delete") && <BotaoExcluir recurso="contact-messages" id={c.id} rotulo={`o contato de ${c.name}`} voltarHref="/contatos" />}
       />
       <div className="flex max-w-4xl flex-col gap-6">
+        <AvisoExcluido lead={c} />
         <SecaoDetalhe titulo={c.subject || "Mensagem"} descricao={c.subject ? "Assunto informado pelo visitante." : undefined}>
           <TextoLongo texto={c.message} />
         </SecaoDetalhe>
@@ -47,12 +50,14 @@ export default async function ContatoPage({ params }: PageProps<"/contatos/[id]"
         <SecaoDetalhe titulo="Dados técnicos">
           <ListaDetalhe
             itens={[
-              { rotulo: "IP", valor: c.ip_address ? <span className="font-mono">{c.ip_address}</span> : null },
+              ...itensDeOrigem(c),
               { rotulo: "ID legado", valor: c.legacy_id },
               { rotulo: "Atualizado em", valor: formatarData(c.updated_at, true) },
             ]}
           />
         </SecaoDetalhe>
+
+        <DisparosDoRegistro tipo="contact_message" id={c.id} rota={`/contatos/${c.id}`} />
       </div>
     </>
   );

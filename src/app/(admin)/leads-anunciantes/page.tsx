@@ -6,6 +6,7 @@ import { Toolbar } from "@/components/data/toolbar";
 import { PageHeader } from "@/components/layout/page-header";
 import { AcaoVer } from "@/features/compartilhado/acao-ver";
 import { FiltroPeriodo } from "@/features/compartilhado/filtro-periodo";
+import { FiltroExcluidos } from "@/features/leads/filtro-excluidos";
 import { FILTROS_PERIODO, filtroPortal } from "@/features/compartilhado/filtros";
 import type { LeadAnuncianteLista } from "@/features/leads/types";
 import { paramsDeBusca, recurso } from "@/lib/api/resources";
@@ -16,7 +17,7 @@ export const metadata = { title: "Leads de anunciantes" };
 
 export default async function LeadsAnunciantesPage({ searchParams }: PageProps<"/leads-anunciantes">) {
   const sessao = await requirePermissao("advertiser_lead");
-  const params = paramsDeBusca(await searchParams, ["portal", ...FILTROS_PERIODO], { ordering: "-created_at" });
+  const params = paramsDeBusca(await searchParams, ["portal", "deleted", ...FILTROS_PERIODO], { ordering: "-created_at" });
   const [pagina, fPortal] = await Promise.all([recurso.listar<LeadAnuncianteLista>("advertiser-leads", params), filtroPortal()]);
 
   return (
@@ -27,6 +28,7 @@ export default async function LeadsAnunciantesPage({ searchParams }: PageProps<"
         crumbs={[{ label: "Leads de anunciantes" }]}
       />
       <Toolbar placeholder="Buscar por nome, empresa, e-mail ou telefone…" filtros={[fPortal]}>
+        <FiltroExcluidos />
         <FiltroPeriodo />
       </Toolbar>
       <DataTable
@@ -46,7 +48,7 @@ export default async function LeadsAnunciantesPage({ searchParams }: PageProps<"
             recurso="advertiser-leads"
             rotulo={`o lead de ${l.name}`}
             revalidar={["/leads-anunciantes"]}
-            podeExcluir={pode(sessao, "advertiser_lead", "delete")}
+            podeExcluir={params.deleted !== "true" && pode(sessao, "advertiser_lead", "delete")}
             extras={<AcaoVer href={`/leads-anunciantes/${l.id}`} />}
           />
         )}
