@@ -13,7 +13,7 @@ import { PROPERTY_STATUS, type PropertyListItem } from "@/features/properties/ty
 import { listParamsFrom, resource } from "@/lib/api/resources";
 import type { LookupOption } from "@/lib/api/types";
 import { hasPermission, requirePermission } from "@/lib/auth/session";
-import { formatDate, formatCurrency } from "@/lib/utils/format";
+import { formatDate, formatCurrency, formatNumber } from "@/lib/utils/format";
 
 export const metadata = { title: "Imóveis" };
 
@@ -130,6 +130,12 @@ export default async function PropertiesPage({ searchParams }: PageProps<"/imove
                 {i.ad_type === "FEATURED" && <Badge variant="outline" className="gap-1 border-warning/40 text-warning"><Star className="size-3" /> Destaque</Badge>}
               </div>
             ),
+          },
+          {
+            key: "views_count",
+            title: "Visualizações",
+            className: "text-right",
+            render: (i) => <span className="block text-right tabular-nums">{formatNumber(i.views_count ?? 0)}</span>,
           },
           { key: "updated_at", title: "Atualizado", sortable: "updated_at", render: (i) => formatDate(i.updated_at, true) },
         ]}

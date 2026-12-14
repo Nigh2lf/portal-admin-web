@@ -4,6 +4,7 @@ import { Images } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { PropertyForm } from "@/features/properties/property-form";
+import { PropertyViews } from "@/features/properties/property-views";
 import type { PropertyDetail } from "@/features/properties/types";
 import { ApiError } from "@/lib/api/client";
 import { resource } from "@/lib/api/resources";
@@ -36,6 +37,7 @@ export default async function EditPropertyPage({ params }: PageProps<"/imoveis/[
           </Button>
         }
       />
+      {property.views && <PropertyViews stats={property.views} />}
       <PropertyForm property={property} propertyFeatures={forProperty} condoFeatures={forCondo} />
     </>
   );

@@ -23,7 +23,16 @@ export interface PropertyListItem {
   bedrooms: number;
   parking_spaces: number;
   cover_photo_url: string | null;
+  /** Visualizações do detalhe no site ainda guardadas (só a página atual é contada). */
+  views_count: number;
   updated_at: string;
+}
+
+/** Visualizações do detalhe do imóvel no site (`PropertyView`). */
+export interface PropertyViewStats {
+  total: number;
+  last_30_days: number;
+  last_viewed_at: string | null;
 }
 
 export interface Photo {
@@ -78,6 +87,8 @@ export interface PropertyDetail {
   photos: Photo[];
   fees: Fee[];
   cover_photo_url: string | null;
+  /** Só no GET do detalhe. */
+  views?: PropertyViewStats | null;
   imported_at: string | null;
   legacy_id: number | null;
   created_at: string;
