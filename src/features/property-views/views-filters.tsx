@@ -97,12 +97,13 @@ export function ViewsFilters({ start, end, advertisers, portals }: { start: stri
       if (v) q.set(k, v);
       else q.delete(k);
     }
+    q.delete("page");
     router.push(`${pathname}?${q.toString()}`);
   };
 
   const now = today();
   const activePreset = end === now ? PRESETS.find((p) => start === minusDays(now, p.days - 1))?.days : undefined;
-  const hasFilter = ["start", "end", "advertiser", "portal"].some((k) => sp.get(k));
+  const hasFilter = ["start", "end", "advertiser", "portal", "dia"].some((k) => sp.get(k));
 
   return (
     <div className="mb-6 flex flex-wrap items-center gap-2">

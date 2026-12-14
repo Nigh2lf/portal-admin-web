@@ -5,15 +5,19 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { DailyViewsChart } from "@/features/property-views/daily-views-chart";
-import { formatDay, VIEW_REPORT_FILTERS, type PropertyViewReport } from "@/features/property-views/types";
+import { DayViews } from "@/features/property-views/day-views";
+import { formatDay, VIEW_REPORT_FILTERS, type PropertyViewItem, type PropertyViewReport } from "@/features/property-views/types";
 import { ViewsFilters } from "@/features/property-views/views-filters";
 import { lookupFilter } from "@/features/shared/filters";
 import { ApiError, apiFetch } from "@/lib/api/client";
 import { buildQuery } from "@/lib/api/resources";
+import type { Paginated } from "@/lib/api/types";
 import { requirePermission } from "@/lib/auth/session";
 import { formatNumber } from "@/lib/utils/format";
 
 export const metadata = { title: "Acessos aos imóveis" };
+
+const DAY_PAGE_SIZE = 50;
 
 function Stat({ label, value, detail }: { label: string; value: string; detail?: string }) {
   return (
@@ -34,6 +38,10 @@ export default async function PropertyViewsPage({ searchParams }: PageProps<"/ac
     const value = Array.isArray(v) ? v[0] : v;
     if (value) params[key] = value;
   }
+  const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+  const dayParam = first(sp.dia);
+  const day = dayParam && /^\d{4}-\d{2}-\d{2}$/.test(dayParam) ? dayParam : null;
+  const dayPage = Number(first(sp.page) ?? 1) || 1;
 
   const [result, advertisers, portals] = await Promise.all([
     apiFetch<PropertyViewReport>(`/property-view-stats/${buildQuery(params)}`).then(
@@ -49,6 +57,15 @@ export default async function PropertyViewsPage({ searchParams }: PageProps<"/ac
     lookupFilter("portal", "Portal", "portals"),
   ]);
   const report = result.data;
+  // O dia só vale se estiver no período aplicado (o filtro pode ter mudado depois do clique).
+  const selectedDay = report && day && report.days.some((d) => d.date === day) ? day : null;
+  const dayViews = selectedDay
+    ? await apiFetch<Paginated<PropertyViewItem>>(
+        `/property-view-stats/views/${buildQuery({ date: selectedDay, advertiser: params.advertiser, portal: params.portal, page: dayPage, page_size: DAY_PAGE_SIZE })}`,
+      )
+    : null;
+  const closeDayHref = `/acessos${buildQuery(params)}`;
+  const dayHref = (date: string) => `/acessos${buildQuery({ ...params, dia: date })}#acessos-do-dia`;
   const peak = report?.days.reduce((best, d) => (d.views > best.views ? d : best), report.days[0]);
   const periodQuery = report ? `start=${report.start}&end=${report.end}` : "";
 
@@ -92,7 +109,12 @@ export default async function PropertyViewsPage({ searchParams }: PageProps<"/ac
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
               {report.total > 0 ? (
-                <DailyViewsChart days={report.days} average={report.daily_average} />
+                <DailyViewsChart
+                  key={`${report.start}:${report.end}:${params.advertiser ?? ""}:${params.portal ?? ""}`}
+                  days={report.days}
+                  average={report.daily_average}
+                  selectedDate={selectedDay}
+                />
               ) : (
                 <p className="py-12 text-center text-sm text-muted-foreground">Nenhuma visualização no período.</p>
               )}
@@ -109,7 +131,9 @@ export default async function PropertyViewsPage({ searchParams }: PageProps<"/ac
                     <TableBody>
                       {[...report.days].reverse().map((d) => (
                         <TableRow key={d.date}>
-                          <TableCell className="capitalize">{formatDay(d.date, "long")}</TableCell>
+                          <TableCell className="capitalize">
+                            {d.views > 0 ? <Link href={dayHref(d.date)} className="hover:underline">{formatDay(d.date, "long")}</Link> : formatDay(d.date, "long")}
+                          </TableCell>
                           <TableCell className="text-right tabular-nums">{formatNumber(d.views)}</TableCell>
                         </TableRow>
                       ))}
@@ -119,6 +143,8 @@ export default async function PropertyViewsPage({ searchParams }: PageProps<"/ac
               </details>
             </CardContent>
           </Card>
+
+          {selectedDay && dayViews && <DayViews date={selectedDay} page={dayViews} closeHref={closeDayHref} />}
 
           <div className={report.top_advertisers.length > 0 ? "grid gap-6 xl:grid-cols-2" : "grid gap-6"}>
             <Card>

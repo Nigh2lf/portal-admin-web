@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { formatNumber } from "@/lib/utils/format";
 import { cn } from "@/lib/utils";
 import { formatDay, type DailyViews } from "./types";
@@ -18,11 +19,15 @@ function axisMax(max: number) {
 
 /**
  * Visualizações por dia em colunas (uma série, sem biblioteca de gráficos).
- * Passar o mouse, ou focar o gráfico e usar as setas, mostra o dia; a média do
- * período é a linha tracejada e o pico leva o valor no topo.
+ * Passar o mouse, ou focar o gráfico e usar as setas, mostra o dia; clicar (ou Enter)
+ * abre a lista de acessos do dia (`?dia=`). A média do período é a linha tracejada e
+ * o pico leva o valor no topo.
  */
-export function DailyViewsChart({ days, average }: { days: DailyViews[]; average: number }) {
+export function DailyViewsChart({ days, average, selectedDate }: { days: DailyViews[]; average: number; selectedDate?: string | null }) {
   const [active, setActive] = useState<number | null>(null);
+  const router = useRouter();
+  const pathname = usePathname();
+  const sp = useSearchParams();
   if (days.length === 0) return null;
 
   const top = axisMax(Math.max(...days.map((d) => d.views)));
@@ -37,9 +42,25 @@ export function DailyViewsChart({ days, average }: { days: DailyViews[]; average
   const dense = days.length > 90;
   const pct = (v: number) => `${(v / top) * 100}%`;
   const center = (i: number) => ((i + 0.5) / days.length) * 100;
-  const shown = active;
+  // A seleção é um índice: ao trocar o período o gráfico continua montado e o índice
+  // antigo pode cair fora da nova lista de dias.
+  const shown = active !== null && active < days.length ? active : null;
+  const selected = selectedDate ? days.findIndex((d) => d.date === selectedDate) : -1;
+  const highlighted = shown ?? (selected >= 0 ? selected : null);
+
+  const select = (i: number) => {
+    const q = new URLSearchParams(sp.toString());
+    q.set("dia", days[i].date);
+    q.delete("page");
+    router.push(`${pathname}?${q.toString()}#acessos-do-dia`);
+  };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
+    if ((e.key === "Enter" || e.key === " ") && shown !== null) {
+      e.preventDefault();
+      select(shown);
+      return;
+    }
     const keys: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, Home: -Infinity, End: Infinity };
     if (!(e.key in keys)) return;
     e.preventDefault();
@@ -62,8 +83,8 @@ export function DailyViewsChart({ days, average }: { days: DailyViews[]; average
         <div
           className={cn("relative flex-1 rounded-sm border-b outline-none focus-visible:ring-2 focus-visible:ring-ring/50", PLOT_HEIGHT)}
           tabIndex={0}
-          role="img"
-          aria-label={`Visualizações por dia, de ${formatDay(days[0].date, "long")} a ${formatDay(days[days.length - 1].date, "long")}. Pico de ${formatNumber(days[peak].views)} em ${formatDay(days[peak].date, "long")}; média de ${formatNumber(Math.round(average))} por dia. Use as setas para percorrer os dias.`}
+          role="group"
+          aria-label={`Visualizações por dia, de ${formatDay(days[0].date, "long")} a ${formatDay(days[days.length - 1].date, "long")}. Pico de ${formatNumber(days[peak].views)} em ${formatDay(days[peak].date, "long")}; média de ${formatNumber(Math.round(average))} por dia. Use as setas para percorrer os dias e Enter para ver os acessos do dia.`}
           onKeyDown={onKeyDown}
           onBlur={() => setActive(null)}
           onPointerLeave={() => setActive(null)}
@@ -76,14 +97,14 @@ export function DailyViewsChart({ days, average }: { days: DailyViews[]; average
             {days.map((d, i) => (
               <div
                 key={d.date}
-                className={cn("flex h-full min-w-0 flex-1 items-end justify-center", !dense && "px-px")}
+                className={cn("flex h-full min-w-0 flex-1 cursor-pointer items-end justify-center", !dense && "px-px")}
                 onPointerEnter={() => setActive(i)}
-                onPointerDown={() => setActive(i)}
+                onClick={() => select(i)}
               >
                 <div
                   className={cn(
                     "w-full max-w-6 rounded-t-[4px] bg-chart-2 transition-opacity",
-                    shown !== null && shown !== i && "opacity-55",
+                    highlighted !== null && highlighted !== i && "opacity-55",
                   )}
                   style={{ height: d.views > 0 ? `max(1px, ${pct(d.views)})` : 0 }}
                 />
@@ -118,6 +139,7 @@ export function DailyViewsChart({ days, average }: { days: DailyViews[]; average
             >
               <p className="text-base font-semibold tabular-nums">{formatNumber(days[shown].views)}</p>
               <p className="text-xs whitespace-nowrap text-muted-foreground capitalize">{formatDay(days[shown].date, "long")}</p>
+              {days[shown].views > 0 && <p className="mt-0.5 text-[11px] whitespace-nowrap text-muted-foreground">Clique para ver os acessos</p>}
             </div>
           )}
         </div>

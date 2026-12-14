@@ -46,3 +46,25 @@ export function formatDay(date: string, style: keyof typeof DAY_FORMATS = "short
   const [y, m, d] = date.split("-").map(Number);
   return new Intl.DateTimeFormat("pt-BR", { ...DAY_FORMATS[style], timeZone: "UTC" }).format(new Date(Date.UTC(y, m - 1, d)));
 }
+
+/** Um acesso de `GET /property-view-stats/views/?date=`. */
+export interface PropertyViewItem {
+  id: string;
+  /** Horário de Brasília, sem fuso (`YYYY-MM-DDTHH:MM:SS`). */
+  created_at: string;
+  property: string | null;
+  property_reference_code: string;
+  property_title: string | null;
+  advertiser: string;
+  advertiser_name: string;
+  portal: string;
+  portal_name: string;
+  ip_address: string | null;
+  is_mobile: boolean;
+  referer: string;
+}
+
+/** `HH:MM:SS` de um `created_at` que a API já manda no horário de Brasília. */
+export function formatTime(localIso: string) {
+  return localIso.slice(11, 19);
+}

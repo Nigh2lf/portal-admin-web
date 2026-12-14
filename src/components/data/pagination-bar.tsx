@@ -6,13 +6,14 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Paginated } from "@/lib/api/types";
 
-export function PaginationBar({ page }: { page: Pick<Paginated<unknown>, "count" | "page" | "total_pages" | "page_size"> }) {
+/** `anchor`: id para onde a página rola ao trocar de página (sem ele, volta ao topo). */
+export function PaginationBar({ page, anchor }: { page: Pick<Paginated<unknown>, "count" | "page" | "total_pages" | "page_size">; anchor?: string }) {
   const pathname = usePathname();
   const sp = useSearchParams();
   const link = (p: number) => {
     const q = new URLSearchParams(sp.toString());
     q.set("page", String(p));
-    return `${pathname}?${q.toString()}`;
+    return `${pathname}?${q.toString()}${anchor ? `#${anchor}` : ""}`;
   };
   const start = page.count === 0 ? 0 : (page.page - 1) * page.page_size + 1;
   const end = Math.min(page.count, page.page * page.page_size);
