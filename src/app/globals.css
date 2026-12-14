@@ -104,6 +104,8 @@
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: #48c8f0;
+  /* Barras dos gráficos no fundo escuro (o #0078a8 do claro fica escuro demais). */
+  --chart-2: #1a9cc8;
   --sidebar: oklch(0.14 0.02 245);
 }
 

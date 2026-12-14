@@ -1,7 +1,7 @@
 export type NavIcon =
   | "dashboard" | "users" | "shield" | "globe" | "image" | "megaphone" | "layout" | "map" | "building" | "pin"
   | "briefcase" | "creditcard" | "plug" | "home" | "tag" | "sparkles" | "ban" | "inbox" | "mail" | "search"
-  | "handshake" | "lightbulb" | "newspaper" | "download" | "clock" | "refresh" | "send" | "phone" | "shieldalert";
+  | "handshake" | "lightbulb" | "newspaper" | "download" | "clock" | "refresh" | "send" | "phone" | "shieldalert" | "chart";
 
 export interface ItemNav {
   label: string;
@@ -54,6 +54,7 @@ export const NAV: NavGroup[] = [
     title: "Imóveis",
     items: [
       { label: "Imóveis", href: "/imoveis", viewName: "property", icon: "home" },
+      { label: "Acessos aos imóveis", href: "/acessos", viewName: "property_view_stats", icon: "chart" },
       { label: "Tipos de imóvel", href: "/tipos-de-imovel", viewName: "property_type", icon: "tag" },
       { label: "Características", href: "/caracteristicas", viewName: "feature", icon: "sparkles" },
       { label: "Imóveis rejeitados", href: "/imoveis-rejeitados", viewName: "rejected_property", icon: "ban" },
