@@ -73,7 +73,7 @@ export default async function PropertyViewsPage({ searchParams }: PageProps<"/ac
     <>
       <PageHeader
         title="Acessos aos imóveis"
-        description="Visualizações da página de cada imóvel no site, por dia (horário de Brasília)."
+        description="Visualizações da página de cada imóvel no site, por dia (horário de Brasília). O tráfego geral do site (home, busca, blog) fica no Google Analytics."
         crumbs={[{ label: "Imóveis", href: "/imoveis" }, { label: "Acessos" }]}
       />
       <ViewsFilters
@@ -167,12 +167,12 @@ export default async function PropertyViewsPage({ searchParams }: PageProps<"/ac
                     <TableBody>
                       {report.top_properties.map((p, i) => (
                         <TableRow key={p.property ?? `${p.reference_code}-${i}`}>
-                          <TableCell className="font-mono text-xs">{p.reference_code}</TableCell>
+                          <TableCell className="font-mono text-xs">{p.reference_code || "—"}</TableCell>
                           <TableCell className="max-w-sm whitespace-normal">
                             {p.property ? (
                               <Link href={`/imoveis/${p.property}`} className="font-medium hover:underline">{p.title || "(sem título)"}</Link>
                             ) : (
-                              <span className="text-muted-foreground">Imóvel excluído</span>
+                              <span className="text-muted-foreground">Imóveis excluídos (somados)</span>
                             )}
                             {p.advertiser_name && <p className="truncate text-xs text-muted-foreground">{p.advertiser_name}</p>}
                           </TableCell>
