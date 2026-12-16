@@ -5,6 +5,8 @@ export interface UserListItem {
   profile_image: string | null;
   is_active: boolean;
   role: "ADMIN" | "USER";
+  /** Id do Advertiser vinculado, para quem é login de anunciante (aba Clientes). */
+  advertiser_id: string | null;
   created_at: string;
 }
 

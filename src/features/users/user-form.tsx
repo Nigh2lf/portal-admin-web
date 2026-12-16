@@ -1,8 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Field, FormSection } from "@/components/form/field";
 import { FormFooter } from "@/components/form/form-footer";
@@ -31,6 +32,7 @@ export function UserForm({ user, profiles }: { user: UserDetail | null; profiles
     },
   });
   const { register, handleSubmit, control, setError, formState: { errors, isSubmitting } } = form;
+  const role = useWatch({ control, name: "role" });
 
   const onSubmit = handleSubmit(async (v) => {
     const r = await saveUser(user?.id ?? null, v);
@@ -87,26 +89,35 @@ export function UserForm({ user, profiles }: { user: UserDetail | null; profiles
         />
       </FormSection>
 
-      <FormSection title="Perfis de acesso" description="Os perfis definem quais telas e operações o usuário enxerga.">
-        <Controller
-          control={control}
-          name="profiles"
-          render={({ field }) => (
-            <div className="grid gap-2 sm:col-span-2 sm:grid-cols-2">
-              {profiles.length === 0 && <p className="text-sm text-muted-foreground">Nenhum perfil cadastrado.</p>}
-              {profiles.map((p) => {
-                const checked = field.value.includes(p.key);
-                return (
-                  <label key={p.key} className="flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 text-sm has-[[data-state=checked]]:border-primary">
-                    <Checkbox checked={checked} onCheckedChange={(c) => field.onChange(c ? [...field.value, p.key] : field.value.filter((x) => x !== p.key))} />
-                    {p.value}
-                  </label>
-                );
-              })}
-            </div>
-          )}
-        />
-      </FormSection>
+      {role === "ADMIN" ? (
+        <FormSection title="Perfis de acesso" description="Os perfis definem quais telas e operações o usuário enxerga.">
+          <div className="flex items-start gap-3 rounded-lg border bg-accent/50 p-3 text-sm sm:col-span-2">
+            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+            <span>Administrador tem acesso completo a todas as telas do painel, inclusive as que forem criadas depois. Não é preciso escolher telas.</span>
+          </div>
+        </FormSection>
+      ) : (
+        <FormSection title="Perfis de acesso" description="Os perfis definem quais telas e operações o usuário enxerga.">
+          <Controller
+            control={control}
+            name="profiles"
+            render={({ field }) => (
+              <div className="grid gap-2 sm:col-span-2 sm:grid-cols-2">
+                {profiles.length === 0 && <p className="text-sm text-muted-foreground">Nenhum perfil cadastrado.</p>}
+                {profiles.map((p) => {
+                  const checked = field.value.includes(p.key);
+                  return (
+                    <label key={p.key} className="flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 text-sm has-[[data-state=checked]]:border-primary">
+                      <Checkbox checked={checked} onCheckedChange={(c) => field.onChange(c ? [...field.value, p.key] : field.value.filter((x) => x !== p.key))} />
+                      {p.value}
+                    </label>
+                  );
+                })}
+              </div>
+            )}
+          />
+        </FormSection>
+      )}
 
       <FormSection title={user ? "Redefinir senha" : "Senha"} description={user ? "Deixe em branco para manter a senha atual." : "Mínimo de 8 caracteres."}>
         <Field id="password" label="Senha" error={errors.password?.message} required={!user}>
