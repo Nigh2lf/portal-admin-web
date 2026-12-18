@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import {
   Ban, BarChart3, Briefcase, ChartColumn, Building2, Clock, CreditCard, Download, Globe, Handshake, Home, Image as ImageIcon,
   Inbox, LayoutTemplate, Lightbulb, Mail, Map, MapPin, Megaphone, Newspaper, Phone, Plug, RefreshCw, Search, Send, ShieldAlert,
-  ShieldCheck, Sparkles, Tag, Users, type LucideIcon,
+  Settings, ShieldCheck, Sparkles, Tag, Users, type LucideIcon,
 } from "lucide-react";
 import type { NavGroup, NavIcon } from "@/config/nav";
 import { cn } from "@/lib/utils";
@@ -16,7 +16,7 @@ const ICONS: Record<NavIcon, LucideIcon> = {
   plug: Plug, home: Home, tag: Tag, sparkles: Sparkles, ban: Ban, inbox: Inbox, mail: Mail, search: Search,
   handshake: Handshake, lightbulb: Lightbulb, newspaper: Newspaper, download: Download, clock: Clock,
   refresh: RefreshCw, send: Send, phone: Phone, shieldalert: ShieldAlert,
-  chart: ChartColumn,
+  chart: ChartColumn, settings: Settings,
 };
 
 export function SidebarNav({ groups, onNavigate }: { groups: NavGroup[]; onNavigate?: () => void }) {
