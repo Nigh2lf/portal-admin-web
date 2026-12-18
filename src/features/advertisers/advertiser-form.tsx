@@ -10,7 +10,6 @@ import { Field, FormSection } from "@/components/form/field";
 import { FormFooter } from "@/components/form/form-footer";
 import { applyErrors, errorMessage } from "@/components/form/helpers";
 import { SelectLookup } from "@/components/form/select-lookup";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -90,10 +89,6 @@ export function AdvertiserForm({ advertiser, cities }: Props) {
       integration: {
         integrator: integ?.integrator ?? null,
         xml_url: integ?.xml_url ?? "",
-        xml_default_url: integ?.xml_default_url ?? "",
-        api_token: "",
-        vista_portal_key: "",
-        vista_customer_code: "",
         vista_customer_key: "",
         vista_api_url: "",
         save_all_images: integ?.save_all_images ?? false,
@@ -130,8 +125,8 @@ export function AdvertiserForm({ advertiser, cities }: Props) {
     };
     if (has_integration) {
       // Segredos em branco não são enviados (mantém o valor cadastrado).
-      const { api_token, vista_portal_key, vista_customer_code, vista_customer_key, vista_api_url, ...publicFields } = integration;
-      const secrets: Record<string, string> = { api_token, vista_portal_key, vista_customer_code, vista_customer_key, vista_api_url };
+      const { vista_customer_key, vista_api_url, ...publicFields } = integration;
+      const secrets: Record<string, string> = { vista_customer_key, vista_api_url };
       body.integration = { ...publicFields, ...Object.fromEntries(Object.entries(secrets).filter(([, s]) => s !== "")) };
     } else if (integ) {
       body.integration = null;
@@ -360,20 +355,6 @@ export function AdvertiserForm({ advertiser, cities }: Props) {
             <Field id="integration.xml_url" label="URL do XML" error={errors.integration?.xml_url?.message}>
               <Input id="integration.xml_url" type="url" placeholder="https://" {...register("integration.xml_url")} aria-invalid={!!errors.integration?.xml_url} />
             </Field>
-            <Field id="integration.xml_default_url" label="URL padrão do XML" error={errors.integration?.xml_default_url?.message}>
-              <Input id="integration.xml_default_url" type="url" placeholder="https://" {...register("integration.xml_default_url")} aria-invalid={!!errors.integration?.xml_default_url} />
-            </Field>
-            <Field
-              id="integration.api_token"
-              label="Token da API"
-              error={errors.integration?.api_token?.message}
-              hint={integ?.has_api_token ? "Token cadastrado. Deixe em branco para manter." : "Em branco = sem token."}
-            >
-              <div className="flex items-center gap-2">
-                <Input id="integration.api_token" type="password" autoComplete="off" {...register("integration.api_token")} aria-invalid={!!errors.integration?.api_token} />
-                {integ?.has_api_token && <Badge variant="secondary" className="shrink-0">token cadastrado</Badge>}
-              </div>
-            </Field>
             <Field
               id="integration.vista_api_url"
               label="Vista: URL da API"
@@ -381,12 +362,6 @@ export function AdvertiserForm({ advertiser, cities }: Props) {
               hint={integ?.has_vista_credentials ? "Credenciais Vista cadastradas. Em branco mantém." : undefined}
             >
               <Input id="integration.vista_api_url" type="url" placeholder="https://" {...register("integration.vista_api_url")} aria-invalid={!!errors.integration?.vista_api_url} />
-            </Field>
-            <Field id="integration.vista_portal_key" label="Vista: chave do portal" error={errors.integration?.vista_portal_key?.message}>
-              <Input id="integration.vista_portal_key" type="password" autoComplete="off" {...register("integration.vista_portal_key")} aria-invalid={!!errors.integration?.vista_portal_key} />
-            </Field>
-            <Field id="integration.vista_customer_code" label="Vista: código do cliente" error={errors.integration?.vista_customer_code?.message}>
-              <Input id="integration.vista_customer_code" type="password" autoComplete="off" {...register("integration.vista_customer_code")} aria-invalid={!!errors.integration?.vista_customer_code} />
             </Field>
             <Field id="integration.vista_customer_key" label="Vista: chave do cliente" error={errors.integration?.vista_customer_key?.message}>
               <Input id="integration.vista_customer_key" type="password" autoComplete="off" {...register("integration.vista_customer_key")} aria-invalid={!!errors.integration?.vista_customer_key} />

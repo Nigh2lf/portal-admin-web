@@ -22,12 +22,10 @@ export interface IntegrationDetail {
   integrator: string | null;
   integrator_name: string | null;
   xml_url: string;
-  xml_default_url: string;
   save_all_images: boolean;
   skip_thumbnails: boolean;
   is_active: boolean;
   last_imported_at: string | null;
-  has_api_token: boolean;
   has_vista_credentials: boolean;
 }
 

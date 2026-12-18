@@ -14,10 +14,6 @@ const optionalUrl = (max: number) =>
 export const integrationSchema = z.object({
   integrator: z.string().nullable(),
   xml_url: optionalUrl(300),
-  xml_default_url: optionalUrl(300),
-  api_token: text(100),
-  vista_portal_key: text(100),
-  vista_customer_code: text(100),
   vista_customer_key: text(50),
   vista_api_url: optionalUrl(200),
   save_all_images: z.boolean(),
