@@ -5,8 +5,20 @@ export interface FeatureListItem {
   scope: FeatureScope;
   name: string;
   slug: string;
+  /** Nomes do feed XML aceitos como esta característica. */
+  import_aliases: string[];
   is_active: boolean;
   sort_order: number;
+  created_at: string;
+}
+
+/** Nome que os feeds XML mandam e o catálogo não reconhece (`/rejected-features/`). */
+export interface RejectedFeatureItem {
+  id: string;
+  scope: FeatureScope;
+  name: string;
+  properties_count: number;
+  last_seen_at: string | null;
   created_at: string;
 }
 

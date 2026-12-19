@@ -122,6 +122,14 @@ export function PropertyForm({ property, propertyFeatures, condoFeatures }: Prop
     }
   });
 
+  /** Nomes que vieram do XML e não existem no catálogo: aparecem no anúncio, mas não são editáveis aqui. */
+  const feedOnlyFeatures = (names: string[] | undefined) =>
+    names?.length ? (
+      <p className="mt-3 text-sm text-muted-foreground">
+        <span className="font-medium text-foreground">Vindas do XML, fora do catálogo:</span> {names.join(", ")}
+      </p>
+    ) : null;
+
   const featuresGrid = (options: LookupOption[], disabled = false) => (
     <Controller
       control={control}
@@ -387,6 +395,7 @@ export function PropertyForm({ property, propertyFeatures, condoFeatures }: Prop
           <div>
             <h3 className="mb-2 text-sm font-medium">Imóvel</h3>
             {featuresGrid(propertyFeatures)}
+            {feedOnlyFeatures(property?.extra_features)}
           </div>
           <div>
             <h3 className="mb-2 text-sm font-medium">
@@ -394,6 +403,7 @@ export function PropertyForm({ property, propertyFeatures, condoFeatures }: Prop
               {!inCondo && <span className="ml-2 text-xs font-normal text-muted-foreground">(marque &quot;Fica em condomínio&quot; para habilitar)</span>}
             </h3>
             {featuresGrid(condoFeatures, !inCondo)}
+            {feedOnlyFeatures(property?.extra_condominium_features)}
           </div>
         </div>
       </section>

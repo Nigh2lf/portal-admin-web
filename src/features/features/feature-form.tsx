@@ -6,6 +6,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Field, FormSection } from "@/components/form/field";
 import { FormFooter } from "@/components/form/form-footer";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { listToRows, rowsToList } from "@/features/common/helpers";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { SwitchField } from "@/features/common/switch-field";
 import { handleResult } from "@/features/common/submit";
@@ -21,13 +23,15 @@ export function FeatureForm({ feature }: { feature: FeatureDetail | null }) {
       scope: feature?.scope ?? "PROPERTY",
       name: feature?.name ?? "",
       slug: feature?.slug ?? "",
+      import_aliases: listToRows(feature?.import_aliases),
       is_active: feature?.is_active ?? true,
       sort_order: feature?.sort_order ?? 0,
     },
   });
 
   const onSubmit = handleSubmit(async (v) => {
-    const r = await saveResource<FeatureDetail>("features", feature?.id ?? null, v, ["/caracteristicas"]);
+    const body = { ...v, import_aliases: rowsToList(v.import_aliases) };
+    const r = await saveResource<FeatureDetail>("features", feature?.id ?? null, body, ["/caracteristicas"]);
     handleResult(r, setError, () => {
       router.push("/caracteristicas");
       router.refresh();
@@ -68,6 +72,15 @@ export function FeatureForm({ feature }: { feature: FeatureDetail | null }) {
           <Input id="sort_order" type="number" min="0" {...register("sort_order", { valueAsNumber: true })} aria-invalid={!!errors.sort_order} />
         </Field>
         <SwitchField control={control} name="is_active" label="Status" texts={["Ativa", "Inativa"]} />
+        <Field
+          id="import_aliases"
+          label="Nomes aceitos na importação XML"
+          error={errors.import_aliases?.message}
+          hint="Um por linha. Outros nomes que os feeds usam para esta característica (ex.: Sacada, Balcony). Acentos e maiúsculas não importam."
+          className="sm:col-span-2"
+        >
+          <Textarea id="import_aliases" rows={4} {...register("import_aliases")} aria-invalid={!!errors.import_aliases} />
+        </Field>
       </FormSection>
       <FormFooter backHref="/caracteristicas" saving={isSubmitting} />
     </form>

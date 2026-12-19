@@ -84,6 +84,9 @@ export interface PropertyDetail {
   seasonal_rent_price: string | null;
   published_at: string | null;
   features: string[];
+  /** Nomes do feed XML sem par no catálogo: só leitura, a importação reescreve. */
+  extra_features?: string[];
+  extra_condominium_features?: string[];
   photos: Photo[];
   fees: Fee[];
   cover_photo_url: string | null;
