@@ -16,7 +16,8 @@ export const portalSchema = z.object({
   /** Um domínio por linha; convertido em lista no envio. */
   extra_domains: z.string(),
   is_active: z.boolean(),
-  main_city: z.string().min(1, "Selecione a cidade principal."),
+  /** Vazio: sem cidade principal; o site fala em "Região Serrana do RJ". */
+  main_city: z.string(),
   show_city_filter: z.boolean(),
   cities: z.array(z.string()),
   combined_portals: z.array(z.string()),

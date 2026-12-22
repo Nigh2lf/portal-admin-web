@@ -15,11 +15,13 @@ interface Props {
   placeholder?: string;
   initialOptions?: LookupOption[];
   allowEmpty?: boolean;
+  /** Texto da opção vazia (padrão: —). */
+  emptyLabel?: string;
   disabled?: boolean;
 }
 
 /** Select alimentado por `GET /<recurso>/lookup/`; recarrega quando `params` muda. */
-export function SelectLookup({ id, resource, params, value, onChange, placeholder = "Selecione…", initialOptions, allowEmpty = true, disabled }: Props) {
+export function SelectLookup({ id, resource, params, value, onChange, placeholder = "Selecione…", initialOptions, allowEmpty = true, emptyLabel = "—", disabled }: Props) {
   const [options, setOptions] = useState<LookupOption[]>(initialOptions ?? []);
   const [loading, setLoading] = useState(!initialOptions);
   const key = JSON.stringify(params ?? {});
@@ -45,7 +47,7 @@ export function SelectLookup({ id, resource, params, value, onChange, placeholde
         <SelectValue placeholder={loading ? "Carregando…" : placeholder} />
       </SelectTrigger>
       <SelectContent>
-        {allowEmpty && <SelectItem value="__vazio">—</SelectItem>}
+        {allowEmpty && <SelectItem value="__vazio">{emptyLabel}</SelectItem>}
         {options.map((o) => (
           <SelectItem key={o.key} value={o.key}>{o.value}</SelectItem>
         ))}

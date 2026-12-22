@@ -4,8 +4,8 @@ export interface PortalListItem {
   slug: string;
   domain: string;
   is_active: boolean;
-  main_city: string;
-  main_city_name: string;
+  main_city: string | null;
+  main_city_name: string | null;
   email: string;
   logo_url: string | null;
   created_at: string;
@@ -26,8 +26,8 @@ export interface PortalDetail {
   domain: string;
   extra_domains: string[];
   is_active: boolean;
-  main_city: string;
-  main_city_name: string;
+  main_city: string | null;
+  main_city_name: string | null;
   cities: string[];
   combined_portals: string[];
   show_city_filter: boolean;

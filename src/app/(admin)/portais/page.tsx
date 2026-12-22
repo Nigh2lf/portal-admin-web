@@ -59,7 +59,7 @@ export default async function PortalsPage({ searchParams }: PageProps<"/portais"
             },
           },
           { key: "domain", title: "Domínio", sortable: "domain", render: (p) => <a href={`https://${p.domain}`} target="_blank" rel="noreferrer" className="hover:underline">{p.domain}</a> },
-          { key: "main_city_name", title: "Cidade principal" },
+          { key: "main_city_name", title: "Cidade principal", render: (p) => p.main_city_name ?? "Nenhuma (Região Serrana do RJ)" },
           { key: "email", title: "E-mail" },
           { key: "is_active", title: "Status", render: (p) => <StatusBadge active={p.is_active} /> },
           { key: "created_at", title: "Criado em", sortable: "created_at", render: (p) => formatDate(p.created_at) },

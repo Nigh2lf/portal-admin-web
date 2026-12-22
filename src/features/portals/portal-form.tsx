@@ -84,6 +84,7 @@ export function PortalForm({ portal, cities, portals }: Props) {
     const { logo, logo_mobile, og_image, watermark, remove_logo, remove_logo_mobile, remove_og_image, remove_watermark, extra_domains, menu_items, ...rest } = v;
     const body: Record<string, unknown> = {
       ...rest,
+      main_city: rest.main_city || null,
       extra_domains: rowsToList(extra_domains),
       menu_items: menu_items.map((m, i) => ({ ...m, sort_order: i })),
     };
@@ -132,12 +133,12 @@ export function PortalForm({ portal, cities, portals }: Props) {
         <Field id="extra_domains" label="Domínios adicionais" error={errors.extra_domains?.message} hint="Um por linha. Redirecionam para o domínio principal." className="sm:col-span-2">
           <Textarea id="extra_domains" rows={3} {...register("extra_domains")} aria-invalid={!!errors.extra_domains} />
         </Field>
-        <Field id="main_city" label="Cidade principal" error={errors.main_city?.message} required>
+        <Field id="main_city" label="Cidade principal" error={errors.main_city?.message} hint="Sem cidade, o site fala em “Região Serrana do RJ”.">
           <Controller
             control={control}
             name="main_city"
             render={({ field }) => (
-              <SelectLookup id="main_city" resource="cities" initialOptions={cities} value={field.value || null} onChange={(v) => field.onChange(v ?? "")} allowEmpty={false} placeholder="Selecione a cidade…" />
+              <SelectLookup id="main_city" resource="cities" initialOptions={cities} value={field.value || null} onChange={(v) => field.onChange(v ?? "")} emptyLabel="Nenhuma (Região Serrana do RJ)" placeholder="Selecione a cidade…" />
             )}
           />
         </Field>

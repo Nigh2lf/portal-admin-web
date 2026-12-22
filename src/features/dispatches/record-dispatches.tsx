@@ -48,7 +48,10 @@ export async function RecordDispatches({ type, id, route }: Props) {
               {page.results.map((d) => (
                 <TableRow key={d.id}>
                   <TableCell>
-                    <Link href={`/disparos/${d.id}`} className="font-medium hover:underline">{dispatchKindLabel(d.kind)}</Link>
+                    <div className="flex flex-col">
+                      <Link href={`/disparos/${d.id}`} className="font-medium hover:underline">{dispatchKindLabel(d.kind)}</Link>
+                      {d.subject && <span className="text-xs text-muted-foreground">{d.subject}</span>}
+                    </div>
                   </TableCell>
                   <TableCell>
                     <div className="flex flex-col">
