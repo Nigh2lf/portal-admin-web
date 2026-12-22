@@ -1,12 +1,11 @@
 import { notFound } from "next/navigation";
-import { PaginationBar } from "@/components/data/pagination-bar";
 import { Toolbar } from "@/components/data/toolbar";
 import { PageHeader } from "@/components/layout/page-header";
 import { DetailList, DetailSection } from "@/features/shared/detail";
 import { RefreshWhileRunning } from "@/features/imports/refresh-while-running";
 import { BatchProgress } from "@/features/imports/batch-progress";
 import { formatDuration } from "@/features/imports/format";
-import { RunsTable } from "@/features/imports/runs-table";
+import { BatchRunsTable } from "@/features/imports/batch-runs-table";
 import { StatCard } from "@/features/imports/stat-card";
 import { BatchStatusBadge } from "@/features/imports/status-badges";
 import {
@@ -23,8 +22,6 @@ import { formatDate, formatNumber } from "@/lib/utils/format";
 
 export const metadata = { title: "Importação XML em lote" };
 
-const RUNS_PAGE_SIZE = 50;
-
 export default async function ImportBatchPage({
   params,
   searchParams,
@@ -39,17 +36,15 @@ export default async function ImportBatchPage({
   });
   if (!batch) notFound();
 
-  const runParams = {
-    ...listParamsFrom(await searchParams, ["status"], {
-      ordering: "advertiser__name",
-    }),
+  // Todos os anunciantes do lote de uma vez: a ordenação da tabela é feita no navegador.
+  // Busca e filtro de status continuam na URL (a API filtra).
+  const { search, status } = listParamsFrom(await searchParams, ["status"]);
+  const runs = await resource.listAll<ImportListItem>("xml-import-runs", {
     batch: batch.id,
-    page_size: RUNS_PAGE_SIZE,
-  };
-  const runs = await resource.list<ImportListItem>(
-    "xml-import-runs",
-    runParams,
-  );
+    search,
+    status,
+    ordering: "advertiser__name",
+  });
   const active = ACTIVE_BATCH_STATUSES.includes(batch.status);
   const canImport = hasPermission(session, "xml_import_run", "create");
   const startedAt = batch.started_at ?? batch.created_at;
@@ -168,9 +163,8 @@ export default async function ImportBatchPage({
               },
             ]}
           />
-          <RunsTable
-            runs={runs.results}
-            ordering={runParams.ordering as string}
+          <BatchRunsTable
+            runs={runs}
             canDelete={hasPermission(session, "xml_import_run", "delete")}
             revalidatePath={`/importacoes/lotes/${batch.id}`}
             empty={{
@@ -182,7 +176,6 @@ export default async function ImportBatchPage({
                 : "Ajuste a busca ou o filtro de status.",
             }}
           />
-          <PaginationBar page={runs} />
         </section>
       </div>
     </>
