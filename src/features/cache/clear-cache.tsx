@@ -11,7 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Combobox } from "@/components/form/combobox";
 import { clearCache } from "./actions";
 import type { CacheScope } from "./types";
 
@@ -68,19 +68,15 @@ export function ClearCache({ portals, scopes }: Props) {
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <Field id="cache-portal" label="Portal">
-          <Select value={portal} onValueChange={setPortal}>
-            <SelectTrigger id="cache-portal" className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALL_PORTALS}>Todos os portais</SelectItem>
-              {portals.map((p) => (
-                <SelectItem key={p.slug} value={p.slug}>
-                  {p.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <Combobox
+            id="cache-portal"
+            options={portals.map((p) => ({ value: p.slug, label: p.name }))}
+            value={portal === ALL_PORTALS ? null : portal}
+            onChange={(v) => setPortal(v ?? ALL_PORTALS)}
+            placeholder="Todos os portais"
+            emptyLabel="Todos os portais"
+            searchPlaceholder="Buscar portal…"
+          />
         </Field>
         <Field id="cache-codigo" label="Código do imóvel" error={codeError} hint="Opcional. Limpa só o detalhe desse imóvel.">
           <Input id="cache-codigo" value={code} onChange={(e) => setCode(e.target.value)} placeholder="Ex.: 1326" maxLength={45} aria-invalid={!!codeError} />

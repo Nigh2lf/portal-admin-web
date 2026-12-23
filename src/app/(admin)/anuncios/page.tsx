@@ -37,8 +37,8 @@ export default async function AdsPage({ searchParams }: PageProps<"/anuncios">) 
       <Toolbar
         placeholder="Buscar por nome, link ou portal…"
         filters={[
-          { name: "portal", label: "Portal", options: lookupOptions(portals) },
-          { name: "placement", label: "Espaço", options: lookupOptions(adSpaces) },
+          { name: "portal", label: "Portal", options: lookupOptions(portals), searchable: true },
+          { name: "placement", label: "Espaço", options: lookupOptions(adSpaces), searchable: true },
           STATUS_FILTER,
         ]}
       />

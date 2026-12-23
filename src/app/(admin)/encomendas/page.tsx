@@ -30,14 +30,14 @@ export default async function PropertyRequestsPage({ searchParams }: PageProps<"
     <>
       <PageHeader
         title="Encomendas"
-        description="Pedidos de imóvel feitos por visitantes que não encontraram o que procuravam."
+        description="Pedidos de imóvel feitos por visitantes que não encontraram o que procuravam. Abra a encomenda para enviá-la aos anunciantes parceiros."
         crumbs={[{ label: "Encomendas" }]}
       />
       <Toolbar
         placeholder="Buscar por nome, e-mail ou telefone…"
         filters={[
           { name: "purpose", label: "Finalidade", options: Object.entries(PURPOSES).map(([value, label]) => ({ value, label })) },
-          { name: "is_partner_broadcast", label: "Parceiros", options: [{ value: "true", label: "Enviada a parceiros" }, { value: "false", label: "Não enviada" }] },
+          { name: "is_partner_broadcast", label: "Parceiros", options: [{ value: "true", label: "Enviada a parceiros" }, { value: "false", label: "Ainda não enviada" }] },
           fPortal,
           fAdvertiser,
         ]}
@@ -66,7 +66,7 @@ export default async function PropertyRequestsPage({ searchParams }: PageProps<"
             },
           },
           { key: "preco", title: "Faixa de preço", render: (e) => <span className="whitespace-nowrap tabular-nums">{priceRange(e.min_price, e.max_price)}</span> },
-          { key: "is_partner_broadcast", title: "Parceiros", render: (e) => (e.is_partner_broadcast ? <Badge variant="secondary">Enviada a parceiros</Badge> : <span className="text-muted-foreground">—</span>) },
+          { key: "is_partner_broadcast", title: "Parceiros", render: (e) => (e.is_partner_broadcast ? <Badge variant="secondary">Enviada a parceiros</Badge> : <span className="text-muted-foreground">Ainda não</span>) },
         ]}
         actions={(e) => (
           <RowActions

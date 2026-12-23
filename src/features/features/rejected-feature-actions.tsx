@@ -6,7 +6,7 @@ import { Link2, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { errorMessage } from "@/components/form/helpers";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Combobox } from "@/components/form/combobox";
 import type { LookupOption } from "@/lib/api/types";
 import { linkRejectedFeature, refreshRejectedFeatures } from "./actions";
 
@@ -31,16 +31,17 @@ export function LinkRejectedFeature({ id, name, options }: { id: string; name: s
 
   return (
     <div className="flex items-center justify-end gap-2">
-      <Select value={featureId} onValueChange={setFeatureId} disabled={pending}>
-        <SelectTrigger className="w-56" aria-label={`Característica do catálogo para ${name}`}>
-          <SelectValue placeholder="Vincular a…" />
-        </SelectTrigger>
-        <SelectContent>
-          {options.map((o) => (
-            <SelectItem key={o.key} value={o.key}>{o.value}</SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      <Combobox
+        options={options.map((o) => ({ value: String(o.key), label: o.value }))}
+        value={featureId || null}
+        onChange={(v) => setFeatureId(v ?? "")}
+        placeholder="Vincular a…"
+        searchPlaceholder="Buscar característica…"
+        allowEmpty={false}
+        disabled={pending}
+        aria-label={`Característica do catálogo para ${name}`}
+        className="w-56"
+      />
       <Button type="button" size="sm" onClick={link} disabled={!featureId || pending}>
         <Link2 data-icon="inline-start" /> {pending ? "Vinculando…" : "Aceitar"}
       </Button>

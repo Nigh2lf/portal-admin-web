@@ -36,8 +36,8 @@ export default async function NeighborhoodsPage({ searchParams }: PageProps<"/ba
       <Toolbar
         placeholder="Buscar por nome, slug ou cidade…"
         filters={[
-          { name: "city__state", label: "Estado", options: lookupOptions(states) },
-          { name: "city", label: "Cidade", options: lookupOptions(cities) },
+          { name: "city__state", label: "Estado", options: lookupOptions(states), searchable: true },
+          { name: "city", label: "Cidade", options: lookupOptions(cities), searchable: true },
           STATUS_FILTER,
         ]}
       />

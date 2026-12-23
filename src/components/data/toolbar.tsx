@@ -2,6 +2,7 @@
 
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { Search, X } from "lucide-react";
+import { Combobox } from "@/components/form/combobox";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -10,6 +11,8 @@ export interface SelectFilter {
   name: string;
   label: string;
   options: Array<{ value: string; label: string }>;
+  /** Opções vindas do banco (lookup): vira select com busca. */
+  searchable?: boolean;
 }
 
 /** Busca + filtros refletidos na URL (`?search=&<filtro>=`). */
@@ -42,7 +45,20 @@ export function Toolbar({ placeholder = "Buscar…", filters = [], children }: {
         <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
         <Input name="search" defaultValue={sp.get("search") ?? ""} placeholder={placeholder} className="pl-8" aria-label="Buscar" />
       </div>
-      {filters.map((f) => (
+      {filters.map((f) =>
+        f.searchable ? (
+          <Combobox
+            key={f.name}
+            options={f.options}
+            value={sp.get(f.name) || null}
+            onChange={(v) => update({ [f.name]: v ?? "" })}
+            placeholder={f.label}
+            searchPlaceholder={`Buscar ${f.label.toLowerCase()}…`}
+            emptyLabel={`${f.label}: todos`}
+            aria-label={f.label}
+            className="w-52"
+          />
+        ) : (
         <Select key={f.name} value={sp.get(f.name) ?? ""} onValueChange={(v) => update({ [f.name]: v === "__todos" ? "" : v })}>
           <SelectTrigger className="w-44" aria-label={f.label}>
             <SelectValue placeholder={f.label} />
@@ -54,7 +70,8 @@ export function Toolbar({ placeholder = "Buscar…", filters = [], children }: {
             ))}
           </SelectContent>
         </Select>
-      ))}
+        ),
+      )}
       <Button type="submit" variant="secondary">Filtrar</Button>
       {hasFilter && (
         <Button type="button" variant="ghost" onClick={() => router.push(pathname)}>

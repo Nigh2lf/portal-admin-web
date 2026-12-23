@@ -8,7 +8,7 @@ import type { ContactMessageDetail } from "@/features/leads/types";
 import { ApiError } from "@/lib/api/client";
 import { resource } from "@/lib/api/resources";
 import { hasPermission, requirePermission } from "@/lib/auth/session";
-import { formatDate } from "@/lib/utils/format";
+import { formatDate, formatPhone } from "@/lib/utils/format";
 
 export const metadata = { title: "Contato do site" };
 
@@ -40,7 +40,7 @@ export default async function ContactMessagePage({ params }: PageProps<"/contato
             items={[
               { label: "Nome", value: c.name },
               { label: "E-mail", value: <a href={`mailto:${c.email}`} className="hover:underline">{c.email}</a> },
-              { label: "Telefone", value: c.phone },
+              { label: "Telefone", value: formatPhone(c.phone) },
               { label: "Assunto", value: c.subject },
               { label: "Portal", value: c.portal_name },
             ]}

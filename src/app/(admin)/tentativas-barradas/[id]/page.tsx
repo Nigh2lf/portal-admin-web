@@ -5,7 +5,7 @@ import { FORMS, REJECTION_REASONS, type RejectedSubmissionDetail } from "@/featu
 import { ApiError } from "@/lib/api/client";
 import { resource } from "@/lib/api/resources";
 import { requirePermission } from "@/lib/auth/session";
-import { formatDate } from "@/lib/utils/format";
+import { formatDate, formatPhone } from "@/lib/utils/format";
 
 export const metadata = { title: "Tentativa barrada" };
 
@@ -43,7 +43,7 @@ export default async function RejectedSubmissionPage({ params }: PageProps<"/ten
             items={[
               { label: "Nome", value: t.name },
               { label: "E-mail", value: t.email },
-              { label: "Telefone", value: t.phone },
+              { label: "Telefone", value: formatPhone(t.phone) },
               { label: "Imóvel (referência)", value: t.property_reference_code ? <span className="font-mono">{t.property_reference_code}</span> : null },
             ]}
           />

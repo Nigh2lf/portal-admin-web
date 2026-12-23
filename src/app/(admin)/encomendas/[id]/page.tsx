@@ -7,10 +7,12 @@ import { RecordDispatches } from "@/features/dispatches/record-dispatches";
 import { DeletedNotice, originItems } from "@/features/leads/lead-audit";
 import { priceRange } from "@/features/leads/price";
 import { purposeLabel, financingLabel, type PropertyRequestDetail } from "@/features/leads/types";
-import { ApiError } from "@/lib/api/client";
+import { SendToPartners } from "@/features/property-requests/send-to-partners";
+import type { RequestPartners } from "@/features/property-requests/types";
+import { ApiError, apiFetch } from "@/lib/api/client";
 import { resource } from "@/lib/api/resources";
 import { hasPermission, requirePermission } from "@/lib/auth/session";
-import { formatDate, formatCurrency } from "@/lib/utils/format";
+import { formatDate, formatCurrency, formatPhone } from "@/lib/utils/format";
 
 export const metadata = { title: "Encomenda" };
 
@@ -22,6 +24,9 @@ export default async function PropertyRequestPage({ params }: PageProps<"/encome
     throw err;
   });
   if (!e) notFound();
+  const partners = e.deleted_at
+    ? null
+    : await apiFetch<RequestPartners>(`/property-requests/${e.id}/partners/`).catch(() => null);
 
   return (
     <>
@@ -45,7 +50,7 @@ export default async function PropertyRequestPage({ params }: PageProps<"/encome
               { label: "Preço máximo", value: formatCurrency(e.max_price) },
               { label: "Forma de pagamento", value: financingLabel(e.funding) },
               { label: "Em condomínio", value: e.is_in_condominium === null ? "Indiferente" : e.is_in_condominium ? "Sim" : "Não" },
-              { label: "Enviada a parceiros", value: e.is_partner_broadcast ? <Badge variant="secondary">Sim</Badge> : "Não" },
+              { label: "Enviada a parceiros", value: e.is_partner_broadcast ? <Badge variant="secondary">Sim</Badge> : "Ainda não" },
             ]}
           />
           <div className="mt-4">
@@ -59,12 +64,25 @@ export default async function PropertyRequestPage({ params }: PageProps<"/encome
             items={[
               { label: "Nome", value: e.name },
               { label: "E-mail", value: <a href={`mailto:${e.email}`} className="hover:underline">{e.email}</a> },
-              { label: "Telefone", value: e.phone },
+              { label: "Telefone", value: formatPhone(e.phone) },
               { label: "Portal", value: e.portal_name },
               { label: "Anunciante", value: e.advertiser_name },
             ]}
           />
         </DetailSection>
+
+        {!e.deleted_at && (
+          <DetailSection
+            title="Enviar aos parceiros"
+            description="Anunciantes marcados para receber encomendas, agrupados pela cidade do portal. Marque quem deve receber e envie; a resposta deles vai direto para o cliente."
+          >
+            {partners ? (
+              <SendToPartners requestId={e.id} partners={partners} canSend={hasPermission(session, "property_request", "create")} />
+            ) : (
+              <p className="text-sm text-destructive">Não foi possível carregar os anunciantes parceiros.</p>
+            )}
+          </DetailSection>
+        )}
 
         <DetailSection title="Dados técnicos">
           <DetailList

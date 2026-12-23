@@ -15,11 +15,13 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { PhoneInput } from "@/components/form/masked-inputs";
 import { ImageField } from "@/features/common/image-field";
 import { SwitchField } from "@/features/common/switch-field";
 import { rowsToList, listToRows } from "@/features/common/helpers";
 import { saveResource, saveResourceMultipart } from "@/lib/actions/crud";
 import type { LookupOption } from "@/lib/api/types";
+import { maskPhone } from "@/lib/utils/masks";
 import { portalSchema, type PortalForm as Values } from "./schemas";
 import { PORTAL_IMAGES, WATERMARK_POSITIONS, IMAGE_LABEL, type PortalDetail } from "./types";
 
@@ -47,8 +49,8 @@ export function PortalForm({ portal, cities, portals }: Props) {
       combined_portals: portal?.combined_portals ?? [],
       email: portal?.email ?? "",
       signup_notification_email: portal?.signup_notification_email ?? "",
-      phone: portal?.phone ?? "",
-      whatsapp: portal?.whatsapp ?? "",
+      phone: maskPhone(portal?.phone ?? ""),
+      whatsapp: maskPhone(portal?.whatsapp ?? ""),
       address: portal?.address ?? "",
       seo_title: portal?.seo_title ?? "",
       seo_description: portal?.seo_description ?? "",
@@ -196,10 +198,10 @@ export function PortalForm({ portal, cities, portals }: Props) {
           />
         </Field>
         <Field id="phone" label="Telefone" error={errors.phone?.message}>
-          <Input id="phone" maxLength={30} {...register("phone")} aria-invalid={!!errors.phone} />
+          <PhoneInput id="phone" {...register("phone")} aria-invalid={!!errors.phone} />
         </Field>
         <Field id="whatsapp" label="WhatsApp" error={errors.whatsapp?.message} hint="Com DDD, ex.: 21999990000">
-          <Input id="whatsapp" maxLength={30} {...register("whatsapp")} aria-invalid={!!errors.whatsapp} />
+          <PhoneInput id="whatsapp" {...register("whatsapp")} aria-invalid={!!errors.whatsapp} />
         </Field>
         <Field id="address" label="Endereço" error={errors.address?.message}>
           <Input id="address" maxLength={300} {...register("address")} aria-invalid={!!errors.address} />

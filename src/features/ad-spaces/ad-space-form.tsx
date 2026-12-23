@@ -8,9 +8,9 @@ import { FormFooter } from "@/components/form/form-footer";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { MoneyInput } from "@/components/form/masked-inputs";
 import { SwitchField } from "@/features/common/switch-field";
 import { toNumberOrNull } from "@/features/common/helpers";
-import { numberOrNull } from "@/features/common/schemas";
 import { handleResult } from "@/features/common/submit";
 import { saveResource } from "@/lib/actions/crud";
 import { adSpaceSchema, type AdSpaceForm as Values } from "./schemas";
@@ -89,7 +89,13 @@ export function AdSpaceForm({ adSpace }: { adSpace: AdSpaceDetail | null }) {
           <Input id="height" type="number" min="1" {...register("height", { valueAsNumber: true })} aria-invalid={!!errors.height} />
         </Field>
         <Field id="monthly_price" label="Valor mensal (R$)" error={errors.monthly_price?.message} hint="Deixe em branco se não houver preço de tabela.">
-          <Input id="monthly_price" type="number" step="0.01" min="0" {...register("monthly_price", { setValueAs: numberOrNull })} aria-invalid={!!errors.monthly_price} />
+          <Controller
+            control={control}
+            name="monthly_price"
+            render={({ field }) => (
+              <MoneyInput id="monthly_price" value={field.value} onChange={field.onChange} onBlur={field.onBlur} aria-invalid={!!errors.monthly_price} />
+            )}
+          />
         </Field>
         <SwitchField control={control} name="is_active" label="Status" texts={["Ativo", "Inativo"]} />
         <Field id="notes" label="Observações" error={errors.notes?.message} className="sm:col-span-2">

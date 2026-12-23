@@ -5,7 +5,7 @@ import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Combobox } from "@/components/form/combobox";
 
 interface Option {
   value: string;
@@ -74,17 +74,16 @@ export function StatsFilters({ start, end, portals }: { start: string; end: stri
         <Label htmlFor="estatisticas-ate" className="text-muted-foreground">até</Label>
         <Input id="estatisticas-ate" type="date" className="w-40" value={end} min={start} onChange={(e) => e.target.value && update({ end: e.target.value })} />
       </fieldset>
-      <Select value={sp.get("portal") ?? ""} onValueChange={(v) => update({ portal: v === "__todos" ? "" : v })}>
-        <SelectTrigger className="w-52" aria-label="Portal">
-          <SelectValue placeholder="Portal: todos" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="__todos">Portal: todos</SelectItem>
-          {portals.map((o) => (
-            <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      <Combobox
+        options={portals}
+        value={sp.get("portal") || null}
+        onChange={(v) => update({ portal: v ?? "" })}
+        placeholder="Portal: todos"
+        emptyLabel="Portal: todos"
+        searchPlaceholder="Buscar portal…"
+        aria-label="Portal"
+        className="w-52"
+      />
       {hasFilter && (
         <Button type="button" variant="ghost" onClick={() => router.push(pathname)}>
           <X data-icon="inline-start" /> Limpar

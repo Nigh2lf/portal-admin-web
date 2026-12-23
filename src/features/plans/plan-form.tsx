@@ -1,14 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Field, FormSection } from "@/components/form/field";
 import { FormFooter } from "@/components/form/form-footer";
 import { Input } from "@/components/ui/input";
+import { MoneyInput } from "@/components/form/masked-inputs";
 import { SwitchField } from "@/features/common/switch-field";
 import { toNumberOrNull } from "@/features/common/helpers";
-import { numberOrNull } from "@/features/common/schemas";
 import { handleResult } from "@/features/common/submit";
 import { saveResource } from "@/lib/actions/crud";
 import { planSchema, type PlanForm as Values } from "./schemas";
@@ -53,7 +53,13 @@ export function PlanForm({ plan }: { plan: PlanDetail | null }) {
           <Input id="slug" {...register("slug")} aria-invalid={!!errors.slug} />
         </Field>
         <Field id="monthly_price" label="Mensalidade (R$)" error={errors.monthly_price?.message} hint="Deixe em branco para exibir “sob consulta”.">
-          <Input id="monthly_price" type="number" step="0.01" min="0" placeholder="Sob consulta" {...register("monthly_price", { setValueAs: numberOrNull })} aria-invalid={!!errors.monthly_price} />
+          <Controller
+            control={control}
+            name="monthly_price"
+            render={({ field }) => (
+              <MoneyInput id="monthly_price" placeholder="Sob consulta" value={field.value} onChange={field.onChange} onBlur={field.onBlur} aria-invalid={!!errors.monthly_price} />
+            )}
+          />
         </Field>
         <Field id="sort_order" label="Ordem de exibição" error={errors.sort_order?.message}>
           <Input id="sort_order" type="number" min="0" {...register("sort_order", { valueAsNumber: true })} aria-invalid={!!errors.sort_order} />

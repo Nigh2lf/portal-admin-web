@@ -11,7 +11,7 @@ import { PERIOD_FILTERS, advertiserSelectFilter, portalSelectFilter } from "@/fe
 import type { InquiryListItem } from "@/features/leads/types";
 import { listParamsFrom, resource } from "@/lib/api/resources";
 import { hasPermission, requirePermission } from "@/lib/auth/session";
-import { formatDate } from "@/lib/utils/format";
+import { formatDate, formatPhone } from "@/lib/utils/format";
 
 export const metadata = { title: "Mensagens de imóveis" };
 
@@ -47,7 +47,7 @@ export default async function InquiriesPage({ searchParams }: PageProps<"/mensag
             render: (m) => (
               <div className="flex flex-col text-sm">
                 <span>{m.email}</span>
-                {m.phone && <span className="text-muted-foreground">{m.phone}</span>}
+                {m.phone && <span className="text-muted-foreground">{formatPhone(m.phone)}</span>}
               </div>
             ),
           },

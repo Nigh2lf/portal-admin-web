@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Combobox } from "@/components/form/combobox";
 import {
   Select,
   SelectContent,
@@ -244,21 +245,16 @@ export function ImportForm({
                 className="pl-8"
               />
             </div>
-            <Select value={integrator} onValueChange={setIntegrator}>
-              <SelectTrigger className="w-full sm:w-48" aria-label="Integrador">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL_INTEGRATORS}>
-                  Todos os integradores
-                </SelectItem>
-                {integrators.map((i) => (
-                  <SelectItem key={i} value={i}>
-                    {i}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Combobox
+              options={integrators.map((i) => ({ value: i, label: i }))}
+              value={integrator === ALL_INTEGRATORS ? null : integrator}
+              onChange={(v) => setIntegrator(v ?? ALL_INTEGRATORS)}
+              placeholder="Todos os integradores"
+              emptyLabel="Todos os integradores"
+              searchPlaceholder="Buscar integrador…"
+              aria-label="Integrador"
+              className="sm:w-48"
+            />
             <Select
               value={recency}
               onValueChange={(v) => setRecency(v as Recency)}

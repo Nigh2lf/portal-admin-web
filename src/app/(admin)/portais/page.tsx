@@ -29,7 +29,7 @@ export default async function PortalsPage({ searchParams }: PageProps<"/portais"
   return (
     <>
       <PageHeader title="Portais" description="Sites de imóveis publicados, cada um com domínio, cidades e identidade próprios." crumbs={[{ label: "Portais" }]} actions={newButton} />
-      <Toolbar placeholder="Buscar por nome, slug ou domínio…" filters={[{ name: "main_city", label: "Cidade principal", options: lookupOptions(cities) }, STATUS_FILTER]} />
+      <Toolbar placeholder="Buscar por nome, slug ou domínio…" filters={[{ name: "main_city", label: "Cidade principal", options: lookupOptions(cities), searchable: true }, STATUS_FILTER]} />
       <DataTable
         rows={page.results}
         currentOrdering={params.ordering as string}

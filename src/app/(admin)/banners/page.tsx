@@ -43,7 +43,7 @@ export default async function BannersPage({ searchParams }: PageProps<"/banners"
   return (
     <>
       <PageHeader title="Banners do hero" description="Imagens de fundo da home e das páginas internas de cada portal." crumbs={[{ label: "Banners do hero" }]} actions={newButton} />
-      <Toolbar placeholder="Buscar por portal…" filters={[{ name: "portal", label: "Portal", options: lookupOptions(portals) }, STATUS_FILTER]} />
+      <Toolbar placeholder="Buscar por portal…" filters={[{ name: "portal", label: "Portal", options: lookupOptions(portals), searchable: true }, STATUS_FILTER]} />
       <DataTable
         rows={page.results}
         currentOrdering={params.ordering as string}

@@ -8,7 +8,7 @@ import type { AdvertiserLeadDetail } from "@/features/leads/types";
 import { ApiError } from "@/lib/api/client";
 import { resource } from "@/lib/api/resources";
 import { hasPermission, requirePermission } from "@/lib/auth/session";
-import { formatDate } from "@/lib/utils/format";
+import { formatDate, formatPhone } from "@/lib/utils/format";
 
 export const metadata = { title: "Lead de anunciante" };
 
@@ -41,7 +41,7 @@ export default async function AdvertiserLeadPage({ params }: PageProps<"/leads-a
               { label: "Nome", value: l.name },
               { label: "Empresa", value: l.company },
               { label: "E-mail", value: <a href={`mailto:${l.email}`} className="hover:underline">{l.email}</a> },
-              { label: "Telefone", value: l.phone },
+              { label: "Telefone", value: formatPhone(l.phone) },
               { label: "Portal", value: l.portal_name },
             ]}
           />

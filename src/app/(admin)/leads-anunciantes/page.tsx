@@ -11,7 +11,7 @@ import { PERIOD_FILTERS, portalSelectFilter } from "@/features/shared/filters";
 import type { AdvertiserLeadListItem } from "@/features/leads/types";
 import { listParamsFrom, resource } from "@/lib/api/resources";
 import { hasPermission, requirePermission } from "@/lib/auth/session";
-import { formatDate } from "@/lib/utils/format";
+import { formatDate, formatPhone } from "@/lib/utils/format";
 
 export const metadata = { title: "Leads de anunciantes" };
 
@@ -39,7 +39,7 @@ export default async function AdvertiserLeadsPage({ searchParams }: PageProps<"/
           { key: "name", title: "Nome", sortable: "name", render: (l) => <Link href={`/leads-anunciantes/${l.id}`} className="font-medium hover:underline">{l.name}</Link> },
           { key: "company", title: "Empresa", sortable: "company", render: (l) => l.company || "—" },
           { key: "email", title: "E-mail", sortable: "email" },
-          { key: "phone", title: "Telefone", render: (l) => l.phone || "—" },
+          { key: "phone", title: "Telefone", render: (l) => formatPhone(l.phone) || "—" },
           { key: "portal_name", title: "Portal" },
         ]}
         actions={(l) => (

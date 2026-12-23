@@ -29,7 +29,7 @@ export default async function CitiesPage({ searchParams }: PageProps<"/cidades">
   return (
     <>
       <PageHeader title="Cidades" description="Cidades atendidas pelos portais e usadas nos imóveis." crumbs={[{ label: "Cidades" }]} actions={newButton} />
-      <Toolbar placeholder="Buscar por nome, slug ou UF…" filters={[{ name: "state", label: "Estado", options: lookupOptions(states) }, STATUS_FILTER]} />
+      <Toolbar placeholder="Buscar por nome, slug ou UF…" filters={[{ name: "state", label: "Estado", options: lookupOptions(states), searchable: true }, STATUS_FILTER]} />
       <DataTable
         rows={page.results}
         currentOrdering={params.ordering as string}

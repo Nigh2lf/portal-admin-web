@@ -11,7 +11,7 @@ import { PERIOD_FILTERS, portalSelectFilter } from "@/features/shared/filters";
 import type { ContactMessageListItem } from "@/features/leads/types";
 import { listParamsFrom, resource } from "@/lib/api/resources";
 import { hasPermission, requirePermission } from "@/lib/auth/session";
-import { formatDate } from "@/lib/utils/format";
+import { formatDate, formatPhone } from "@/lib/utils/format";
 
 export const metadata = { title: "Contatos do site" };
 
@@ -43,7 +43,7 @@ export default async function ContactMessagesPage({ searchParams }: PageProps<"/
             render: (c) => (
               <div className="flex flex-col text-sm">
                 <span>{c.email}</span>
-                {c.phone && <span className="text-muted-foreground">{c.phone}</span>}
+                {c.phone && <span className="text-muted-foreground">{formatPhone(c.phone)}</span>}
               </div>
             ),
           },

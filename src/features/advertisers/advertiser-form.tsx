@@ -16,9 +16,11 @@ import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { PhoneInput } from "@/components/form/masked-inputs";
 import { saveResource, saveResourceMultipart } from "@/lib/actions/crud";
 import type { LookupOption } from "@/lib/api/types";
 import { formatDate } from "@/lib/utils/format";
+import { maskPhone } from "@/lib/utils/masks";
 import { datetimeLocalToIso, isoToDatetimeLocal, maskDocument } from "./masks";
 import { advertiserSchema, integerOrNull, type AdvertiserForm as Values } from "./schemas";
 import { ADVERTISER_TYPES, type AdvertiserDetail } from "./types";
@@ -62,9 +64,9 @@ export function AdvertiserForm({ advertiser, cities }: Props) {
       slug: advertiser?.slug ?? "",
       document: advertiser ? maskDocument(advertiser.document, advertiser.type) : "",
       email: advertiser?.email ?? "",
-      phone: advertiser?.phone ?? "",
-      phone_secondary: advertiser?.phone_secondary ?? "",
-      whatsapp: advertiser?.whatsapp ?? "",
+      phone: maskPhone(advertiser?.phone ?? ""),
+      phone_secondary: maskPhone(advertiser?.phone_secondary ?? ""),
+      whatsapp: maskPhone(advertiser?.whatsapp ?? ""),
       website: advertiser?.website ?? "",
       address: advertiser?.address ?? "",
       creci: advertiser?.creci ?? "",
@@ -204,13 +206,13 @@ export function AdvertiserForm({ advertiser, cities }: Props) {
           <Input id="email" type="email" {...register("email")} aria-invalid={!!errors.email} />
         </Field>
         <Field id="phone" label="Telefone" error={errors.phone?.message}>
-          <Input id="phone" {...register("phone")} aria-invalid={!!errors.phone} />
+          <PhoneInput id="phone" {...register("phone")} aria-invalid={!!errors.phone} />
         </Field>
         <Field id="phone_secondary" label="Telefone secundário" error={errors.phone_secondary?.message}>
-          <Input id="phone_secondary" {...register("phone_secondary")} aria-invalid={!!errors.phone_secondary} />
+          <PhoneInput id="phone_secondary" {...register("phone_secondary")} aria-invalid={!!errors.phone_secondary} />
         </Field>
         <Field id="whatsapp" label="WhatsApp" error={errors.whatsapp?.message}>
-          <Input id="whatsapp" {...register("whatsapp")} aria-invalid={!!errors.whatsapp} />
+          <PhoneInput id="whatsapp" {...register("whatsapp")} aria-invalid={!!errors.whatsapp} />
         </Field>
         <Field id="website" label="Site" error={errors.website?.message}>
           <Input id="website" type="url" placeholder="https://" {...register("website")} aria-invalid={!!errors.website} />

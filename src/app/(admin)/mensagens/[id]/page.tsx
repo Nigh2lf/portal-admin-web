@@ -10,7 +10,7 @@ import { channelLabel, type InquiryDetail } from "@/features/leads/types";
 import { ApiError } from "@/lib/api/client";
 import { resource } from "@/lib/api/resources";
 import { hasPermission, requirePermission } from "@/lib/auth/session";
-import { formatDate } from "@/lib/utils/format";
+import { formatDate, formatPhone } from "@/lib/utils/format";
 
 export const metadata = { title: "Mensagem de imóvel" };
 
@@ -49,7 +49,7 @@ export default async function InquiryPage({ params }: PageProps<"/mensagens/[id]
             items={[
               { label: "Nome", value: m.name },
               { label: "E-mail", value: <a href={`mailto:${m.email}`} className="hover:underline">{m.email}</a> },
-              { label: "Telefone", value: m.phone },
+              { label: "Telefone", value: formatPhone(m.phone) },
             ]}
           />
         </DetailSection>
