@@ -46,6 +46,7 @@ export const NAV: NavGroup[] = [
     title: "Anunciantes",
     items: [
       { label: "Anunciantes", href: "/anunciantes", viewName: "advertiser", icon: "briefcase" },
+      { label: "Estatísticas", href: "/estatisticas", viewName: "advertiser_stats", icon: "chart" },
       { label: "Planos", href: "/planos", viewName: "plan", icon: "creditcard" },
       { label: "Integradores", href: "/integradores", viewName: "integrator", icon: "plug" },
     ],
